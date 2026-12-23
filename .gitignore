@@ -1,5 +1,17 @@
 Artifacts
 
+# Project virtual environment
+/bbrenv/
+
+# Application logs
+/backend/logs/
+
+# Local environment configurations
+.env.*
+!.env.example
+
+# Generated modernization tooling
+/.github/modernize/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
