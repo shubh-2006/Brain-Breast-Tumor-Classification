@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+        name="description"
+        content="MorphoTriad: explainable multi-model deep learning for brain and breast imaging research."
+    >
+
+    <title>MorphoTriad | Imaging Research</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/app.js" defer></script>
+</head>
+
+<body>
+
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+
+            <div>
+                <h1>MorphoTriad</h1>
+                <p>Brain &amp; breast imaging research</p>
+            </div>
+        </div>
+
+        <div class="api-status" id="api-status" role="status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="api-status-text">Checking API...</span>
+        </div>
+    </header>
+
+    <main class="workspace">
+
+        <aside class="control-panel">
+            <h2>Input</h2>
+
+            <form id="analysis-form">
+
+                <div class="form-group">
+                    <div class="field-label">Image</div>
+
+                    <div class="drop-zone" id="drop-zone">
+
+                        <input
+                            type="file"
+                            id="image-input"
+                            name="file"
+                            accept="image/jpeg,image/png"
+                            required
+                        >
+
+                        <label class="upload-label" for="image-input">
+                            <strong>Choose an image</strong>
+                            <span>or drag and drop here</span>
+                            <small>JPEG or PNG · Maximum 10 MB</small>
+                        </label>
+
+                    </div>
+
+                    <div class="file-info" id="file-info" hidden>
+                        <span id="file-name"></span>
+
+                        <button
+                            type="button"
+                            id="clear-image"
+                            class="text-button"
+                        >
+                            Remove
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="model-select">Model</label>
+
+                    <select id="model-select" name="model_id">
+                        <option value="baseline">Baseline CNN</option>
+                        <option value="resnet50">ResNet50</option>
+                        <option value="trig" selected>Trigonometric CNN</option>
+                    </select>
+
+                    <p
+                        class="model-description"
+                        id="model-description"
+                    ></p>
+                </div>
+
+                <button
+                    type="submit"
+                    id="analyze-button"
+                    class="primary-button"
+                    disabled
+                >
+                    Run inference
+                </button>
+
+                <div
+                    id="analysis-status"
+                    class="analysis-status"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                ></div>
+
+                <div
+                    id="error-message"
+                    class="error-message"
+                    role="alert"
+                    hidden
+                ></div>
+
+            </form>
+
+            <section class="research-notice">
+                <h3>Research use only</h3>
+
+                <p>
+                    Use de-identified research images.
+                    Experimental model outputs must not
+                    be used for medical decisions.
+                </p>
+            </section>
+        </aside>
+
+        <section class="analysis-panel">
+
+            <section class="image-panel panel">
+
+                <div class="section-heading">
+                    <h2>Image viewer</h2>
+                    <span
+                        class="image-dimensions"
+                        id="image-dimensions"
+                    ></span>
+                </div>
+
+                <div class="image-grid">
+
+                    <figure class="image-card">
+                        <figcaption>Source image</figcaption>
+
+                        <div class="image-stage">
+                            <img
+                                id="original-image"
+                                alt="Uploaded research image"
+                                hidden
+                            >
+
+                            <div
+                                class="image-placeholder"
+                                id="original-placeholder"
+                            >
+                                No image selected
+                            </div>
+                        </div>
+                    </figure>
+
+                    <figure class="image-card">
+                        <figcaption>Grad-CAM overlay</figcaption>
+
+                        <div class="image-stage">
+                            <img
+                                id="gradcam-image"
+                                alt="Grad-CAM activation overlay"
+                                hidden
+                            >
+
+                            <div
+                                class="image-placeholder"
+                                id="gradcam-placeholder"
+                            >
+                                Awaiting inference
+                            </div>
+                        </div>
+                    </figure>
+
+                </div>
+
+                <p class="interpretation-note">
+                    Grad-CAM shows features contributing to the
+                    prediction, not verified tumor boundaries.
+                </p>
+
+            </section>
+
+            <section class="results-panel panel">
+
+                <div class="section-heading">
+                    <h2>Model output</h2>
+                    <span id="result-model"></span>
+                </div>
+
+                <div class="metrics-grid" aria-live="polite">
+
+                    <article class="metric">
+                        <span class="metric-label">Predicted class</span>
+                        <strong id="prediction-label">—</strong>
+                    </article>
+
+                    <article class="metric">
+                        <span class="metric-label">Model score</span>
+                        <strong id="confidence-value">—</strong>
+                    </article>
+
+                    <article class="metric">
+                        <span class="metric-label">Inference latency</span>
+                        <strong id="latency-value">—</strong>
+                    </article>
+
+                </div>
+
+                <section class="probability-section">
+                    <h3>Class scores</h3>
+
+                    <div
+                        class="probability-list"
+                        id="probability-list"
+                    >
+                        <p class="empty-state">No class scores yet.</p>
+                    </div>
+
+                    <p class="interpretation-note">
+                        Scores are uncalibrated model probabilities,
+                        not estimates of diagnostic certainty.
+                    </p>
+                </section>
+
+            </section>
+
+        </section>
+
+    </main>
+
+    <footer class="app-footer">
+        <span>MorphoTriad v0.1.0</span>
+        <a href="/docs">API documentation</a>
+    </footer>
+
+</body>
+</html>
