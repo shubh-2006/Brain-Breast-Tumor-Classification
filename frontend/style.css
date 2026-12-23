@@ -777,3 +777,257 @@ select:disabled,
         transition: none !important;
     }
 }
+
+/* Model comparison */
+
+.inference-actions {
+    display: grid;
+    gap: 10px;
+}
+
+.secondary-button {
+    width: 100%;
+    padding: 11px 16px;
+
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.secondary-button:not(:disabled):hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+.secondary-button:disabled {
+    background: var(--viewer);
+    color: var(--muted);
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+#comparison-count {
+    color: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.image-grid.is-comparing {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.image-grid.is-comparing .image-stage {
+    aspect-ratio: auto;
+    height: clamp(180px, 24vw, 300px);
+}
+
+.comparison-summary {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+
+    background: var(--viewer);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--muted);
+    border-radius: 7px;
+
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.comparison-summary[data-state="agreement"] {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.comparison-summary[data-state="disagreement"],
+.comparison-summary[data-state="partial"] {
+    border-left-color: var(--warning);
+    background: rgba(251, 191, 36, 0.06);
+    color: var(--warning);
+}
+
+.comparison-summary[data-state="error"] {
+    border-left-color: var(--error);
+    background: rgba(248, 113, 113, 0.06);
+    color: var(--error);
+}
+
+.comparison-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 14px;
+    align-items: stretch;
+}
+
+.comparison-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.comparison-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.comparison-card-header h3 {
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    overflow-wrap: anywhere;
+}
+
+.comparison-card-status {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.comparison-card[data-state="running"] {
+    border-color: rgba(94, 234, 212, 0.45);
+}
+
+.comparison-card[data-state="running"] .comparison-card-status,
+.comparison-card[data-state="complete"] .comparison-card-status {
+    color: var(--accent);
+}
+
+.comparison-card[data-state="partial"] .comparison-card-status {
+    color: var(--warning);
+}
+
+.comparison-card[data-state="error"] .comparison-card-status {
+    color: var(--error);
+}
+
+.comparison-card .image-stage {
+    aspect-ratio: 4 / 3;
+    border-radius: 7px;
+}
+
+.comparison-card .image-placeholder {
+    padding: 12px;
+    font-size: 12px;
+}
+
+.comparison-metrics {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+}
+
+.comparison-prediction {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.comparison-prediction dt,
+.comparison-stat dt {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.comparison-prediction dd {
+    margin: 0;
+
+    color: var(--text);
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.comparison-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.comparison-stat dd {
+    margin: 0;
+
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.comparison-stat dd.comparison-score {
+    color: var(--accent);
+}
+
+.comparison-card .probability-section {
+    margin-top: 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.comparison-card .probability-section h3 {
+    margin-bottom: 12px;
+    font-size: 12px;
+}
+
+.comparison-card .probability-list {
+    gap: 10px;
+}
+
+.comparison-card .probability-row {
+    grid-template-columns: 65px minmax(0, 1fr) 55px;
+    gap: 7px;
+    font-size: 11px;
+}
+
+.comparison-card .probability-track {
+    height: 6px;
+}
+
+.comparison-error {
+    padding: 10px 12px;
+
+    background: rgba(248, 113, 113, 0.06);
+    border: 1px solid rgba(248, 113, 113, 0.18);
+    border-radius: 7px;
+
+    color: var(--error);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+    .comparison-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .comparison-card {
+        padding: 14px;
+    }
+
+    .comparison-card .probability-row {
+        grid-template-columns: 75px minmax(0, 1fr) 60px;
+        font-size: 12px;
+    }
+
+    .comparison-prediction dd {
+        font-size: 21px;
+    }
+}

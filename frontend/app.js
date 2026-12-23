@@ -13,6 +13,7 @@ const ui = {
     model: byId("model-select"),
     modelDescription: byId("model-description"),
     analyze: byId("analyze-button"),
+    compare: byId("compare-button"),
 
     apiStatus: byId("api-status"),
     apiText: byId("api-status-text"),
@@ -29,7 +30,15 @@ const ui = {
     prediction: byId("prediction-label"),
     confidence: byId("confidence-value"),
     latency: byId("latency-value"),
-    probabilities: byId("probability-list")
+    probabilities: byId("probability-list"),
+
+    imageGrid: byId("image-grid"),
+    singleGradcamCard: byId("single-gradcam-card"),
+    singleResults: byId("single-results-panel"),
+    comparisonPanel: byId("comparison-panel"),
+    comparisonCount: byId("comparison-count"),
+    comparisonSummary: byId("comparison-summary"),
+    comparisonGrid: byId("comparison-grid")
 };
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -51,18 +60,27 @@ let apiOnline = false;
 let registryLoaded = false;
 let checkingApi = false;
 let busy = false;
+let availableModels = [];
+const comparisonUrls = new Set();
 
 
 function updateControls() {
-    ui.analyze.disabled = busy || !previewReady || !apiOnline;
+    const unavailable = Boolean(busy) || !previewReady || !apiOnline;
 
-    ui.analyze.textContent = busy
+    ui.analyze.disabled = unavailable || !ui.model.value;
+    ui.compare.disabled = unavailable || availableModels.length < 2;
+
+    ui.analyze.textContent = busy === "single"
         ? "Running inference..."
         : "Run inference";
 
-    ui.input.disabled = busy;
-    ui.model.disabled = busy;
-    ui.remove.disabled = busy;
+    ui.compare.textContent = busy === "comparison"
+        ? "Comparing models..."
+        : "Compare models";
+
+    ui.input.disabled = Boolean(busy);
+    ui.model.disabled = Boolean(busy);
+    ui.remove.disabled = Boolean(busy);
 }
 
 
@@ -136,19 +154,33 @@ async function loadModelRegistry() {
     const data = await response.json();
     const previousSelection = ui.model.value;
 
-    const options = data.models.map(
+    if (!Array.isArray(data.models) || !data.models.length ||
+        data.models.some((model) => !model ||
+            typeof model.id !== "string" || !model.id ||
+            typeof model.name !== "string" || !model.name) ||
+        new Set(data.models.map((model) => model.id)).size !== data.models.length) {
+        throw new Error("Invalid model registry.");
+    }
+
+    availableModels = data.models;
+
+    const options = availableModels.map(
         (model) => new Option(model.name, model.id)
     );
 
     ui.model.replaceChildren(...options);
 
-    const available = data.models.some(
+    const available = availableModels.some(
         (model) => model.id === previousSelection
     );
 
     ui.model.value = available
         ? previousSelection
         : data.default_model;
+
+    if (!ui.model.value) {
+        ui.model.selectedIndex = 0;
+    }
 
     registryLoaded = true;
 
@@ -204,8 +236,27 @@ function clearHeatmap() {
 }
 
 
+function clearComparison() {
+    for (const url of comparisonUrls) {
+        URL.revokeObjectURL(url);
+    }
+
+    comparisonUrls.clear();
+    ui.comparisonGrid.replaceChildren();
+    ui.comparisonCount.textContent = "";
+    ui.comparisonSummary.textContent = "Awaiting model predictions.";
+    delete ui.comparisonSummary.dataset.state;
+
+    ui.comparisonPanel.hidden = true;
+    ui.singleResults.hidden = false;
+    ui.singleGradcamCard.hidden = false;
+    ui.imageGrid.classList.remove("is-comparing");
+}
+
+
 function resetResults() {
     clearHeatmap();
+    clearComparison();
 
     ui.resultModel.textContent = "";
     ui.prediction.textContent = "—";
@@ -325,11 +376,11 @@ async function selectImage(file) {
 }
 
 
-async function uploadImage(endpoint) {
+async function uploadImage(endpoint, modelId, file = selectedFile) {
     const formData = new FormData();
 
-    formData.append("file", selectedFile);
-    formData.append("model_id", ui.model.value);
+    formData.append("file", file);
+    formData.append("model_id", modelId);
 
     return request(endpoint, {
         method: "POST",
@@ -350,7 +401,7 @@ function formatProbability(value) {
 }
 
 
-function renderProbabilities(probabilities, predictedClass) {
+function renderProbabilities(probabilities, predictedClass, container = ui.probabilities) {
     const rows = document.createDocumentFragment();
 
     for (const [label, probability] of Object.entries(probabilities)) {
@@ -389,7 +440,7 @@ function renderProbabilities(probabilities, predictedClass) {
         rows.appendChild(row);
     }
 
-    ui.probabilities.replaceChildren(rows);
+    container.replaceChildren(rows);
 }
 
 
@@ -430,11 +481,14 @@ async function renderGradcam(response) {
 async function runInference(event) {
     event.preventDefault();
 
-    if (busy || !previewReady || !apiOnline) {
+    if (busy || !previewReady || !apiOnline || !ui.model.value) {
         return;
     }
 
-    busy = true;
+    const modelId = ui.model.value;
+    const file = selectedFile;
+
+    busy = "single";
 
     resetResults();
     showError();
@@ -443,7 +497,7 @@ async function runInference(event) {
     try {
         setStatus("Loading model and running inference...");
 
-        const response = await uploadImage("/predict");
+        const response = await uploadImage("/predict", modelId, file);
         const result = await response.json();
 
         renderPrediction(result);
@@ -451,7 +505,7 @@ async function runInference(event) {
         setStatus("Generating Grad-CAM overlay...");
 
         try {
-            const gradcamResponse = await uploadImage("/gradcam");
+            const gradcamResponse = await uploadImage("/gradcam", modelId, file);
 
             await renderGradcam(gradcamResponse);
 
@@ -476,6 +530,303 @@ async function runInference(event) {
     } finally {
         busy = false;
 
+        updateControls();
+        checkApi();
+    }
+}
+
+
+
+function element(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) {
+        node.className = className;
+    }
+    if (content !== undefined) {
+        node.textContent = content;
+    }
+    return node;
+}
+
+
+function comparisonMetric(label, className, valueClass = "") {
+    const group = element("div", className);
+    const term = element("dt", "", label);
+    const value = element("dd", valueClass, "—");
+    group.append(term, value);
+
+    return { group, value };
+}
+
+
+function createComparisonCard(model) {
+    const article = element("article", "comparison-card");
+    article.dataset.state = "pending";
+
+    const header = element("header", "comparison-card-header");
+    const title = element("h3", "", model.name);
+    const status = element("p", "comparison-card-status", "Waiting");
+    header.append(title, status);
+
+    const figure = element("figure", "image-card");
+    const caption = element("figcaption", "", "Grad-CAM overlay");
+    const stage = element("div", "image-stage");
+    const image = element("img");
+    image.alt = model.name + " Grad-CAM overlay";
+    image.hidden = true;
+
+    const placeholder = element(
+        "div",
+        "image-placeholder",
+        "Awaiting inference"
+    );
+
+    stage.append(image, placeholder);
+    figure.append(caption, stage);
+
+    const metrics = element("dl", "comparison-metrics");
+    const prediction = comparisonMetric(
+        "Predicted class",
+        "comparison-prediction"
+    );
+    const score = comparisonMetric(
+        "Model score",
+        "comparison-stat",
+        "comparison-score"
+    );
+    const latency = comparisonMetric(
+        "Inference latency",
+        "comparison-stat"
+    );
+    metrics.append(prediction.group, score.group, latency.group);
+
+    const probabilitySection = element("section", "probability-section");
+    const probabilities = element("div", "probability-list");
+    probabilities.append(
+        element("p", "empty-state", "No class scores yet.")
+    );
+    probabilitySection.append(
+        element("h3", "", "Class scores"),
+        probabilities
+    );
+
+    const error = element("p", "comparison-error");
+    error.hidden = true;
+
+    article.append(
+        header,
+        figure,
+        metrics,
+        probabilitySection,
+        error
+    );
+
+    return {
+        article,
+        status,
+        image,
+        placeholder,
+        prediction: prediction.value,
+        score: score.value,
+        latency: latency.value,
+        probabilities,
+        error
+    };
+}
+
+
+function setCardStatus(card, state, message) {
+    card.article.dataset.state = state;
+    card.status.textContent = message;
+}
+
+
+function setComparisonSummary(message, state) {
+    ui.comparisonSummary.textContent = message;
+    ui.comparisonSummary.dataset.state = state;
+}
+
+
+function renderComparisonPrediction(card, result) {
+    card.prediction.textContent = result.prediction;
+    card.score.textContent = result.confidence;
+    card.latency.textContent = `${Number(result.inference_ms).toFixed(1)} ms`;
+
+    renderProbabilities(
+        result.all_probs,
+        result.prediction,
+        card.probabilities
+    );
+}
+
+
+async function renderComparisonGradcam(card, response) {
+    const blob = await response.blob();
+    if (blob.type !== "image/png") {
+        throw new Error("Unexpected Grad-CAM response format.");
+    }
+
+    const url = URL.createObjectURL(blob);
+    card.image.src = url;
+
+    try {
+        await card.image.decode();
+    } catch (error) {
+        card.image.removeAttribute("src");
+        URL.revokeObjectURL(url);
+        throw error;
+    }
+
+    comparisonUrls.add(url);
+    card.image.hidden = false;
+    card.placeholder.hidden = true;
+}
+
+
+function summarizeComparison(predictions, total, overlayCount) {
+    const count = predictions.length;
+
+    ui.comparisonCount.textContent = `${count}/${total} predictions`;
+
+    if (!count) {
+        setComparisonSummary("No models returned a prediction.", "error");
+        setStatus();
+        return;
+    }
+
+    const labels = new Map();
+    for (const result of predictions) {
+        const label = result.prediction;
+        labels.set(label, (labels.get(label) || 0) + 1);
+    }
+
+    const distribution = [...labels]
+        .map(([label, votes]) => `${votes} ${votes === 1 ? "predicts" : "predict"} ${label}`)
+        .join("; ");
+
+    let message;
+    let state;
+
+    if (count < total) {
+        state = "partial";
+        message = `Only ${count} of ${total} models returned predictions. `;
+
+        if (count > 1) {
+            message += labels.size > 1
+                ? `Available predictions disagree: ${distribution}.`
+                : `Available predictions agree on ${predictions[0].prediction}.`;
+        } else {
+            message += "Agreement cannot be assessed.";
+        }
+    } else if (labels.size === 1) {
+        state = "agreement";
+        message = `All ${total} models predict ${predictions[0].prediction}.`;
+    } else {
+        state = "disagreement";
+        message = `Models disagree: ${distribution}.`;
+    }
+
+    const missingOverlays = count - overlayCount;
+    if (missingOverlays > 0) {
+        message += ` Grad-CAM unavailable for ${missingOverlays} of ${count} predictions.`;
+        if (state === "agreement") {
+            state = "partial";
+        }
+    }
+
+    setComparisonSummary(message, state);
+
+    setStatus(
+        count === total && missingOverlays === 0
+            ? "Comparison complete."
+            : "Comparison finished with partial results."
+    );
+}
+
+
+async function runComparison() {
+    if (busy || !previewReady || !apiOnline || availableModels.length < 2) {
+        return;
+    }
+
+    const models = [...availableModels];
+    const file = selectedFile;
+    const predictions = [];
+    let overlayCount = 0;
+
+    busy = "comparison";
+    resetResults();
+    showError();
+    updateControls();
+
+    try {
+        ui.singleGradcamCard.hidden = true;
+        ui.singleResults.hidden = true;
+        ui.imageGrid.classList.add("is-comparing");
+        ui.comparisonPanel.hidden = false;
+
+        const cards = models.map(createComparisonCard);
+        ui.comparisonGrid.replaceChildren(...cards.map((card) => card.article));
+        ui.comparisonCount.textContent = `0/${models.length} predictions`;
+
+        // Run one model at a time to avoid competing for inference resources.
+        for (const [index, model] of models.entries()) {
+            const card = cards[index];
+            const progress = `${index + 1}/${models.length}`;
+
+            setStatus(`Comparing ${model.name} (${progress})...`);
+            setComparisonSummary(
+                `Running ${model.name} · ${progress}`,
+                "running"
+            );
+            setCardStatus(card, "running", "Running inference...");
+            card.placeholder.textContent = "Running inference...";
+
+            try {
+                const response = await uploadImage("/predict", model.id, file);
+                const result = await response.json();
+
+                if (result.model_id !== model.id) {
+                    throw new Error("Prediction returned an unexpected model ID.");
+                }
+
+                renderComparisonPrediction(card, result);
+                predictions.push(result);
+                ui.comparisonCount.textContent =
+                    `${predictions.length}/${models.length} predictions`;
+            } catch (error) {
+                setCardStatus(card, "error", "Inference failed");
+                card.placeholder.textContent = "Overlay unavailable";
+                card.error.textContent = error.message;
+                card.error.hidden = false;
+                continue;
+            }
+
+            setCardStatus(card, "running", "Generating Grad-CAM...");
+            card.placeholder.textContent = "Generating overlay...";
+
+            try {
+                const response = await uploadImage("/gradcam", model.id, file);
+                await renderComparisonGradcam(card, response);
+                overlayCount += 1;
+                setCardStatus(card, "complete", "Complete");
+            } catch (error) {
+                setCardStatus(card, "partial", "Prediction complete");
+                card.placeholder.textContent = "Overlay unavailable";
+                card.error.textContent = `Grad-CAM failed: ${error.message}`;
+                card.error.hidden = false;
+            }
+        }
+
+        summarizeComparison(predictions, models.length, overlayCount);
+
+    } catch (error) {
+        setComparisonSummary("Comparison could not be completed.", "error");
+        showError(error.message);
+        setStatus();
+
+    } finally {
+        busy = false;
         updateControls();
         checkApi();
     }
@@ -533,6 +884,7 @@ ui.model.addEventListener("change", () => {
 });
 
 ui.form.addEventListener("submit", runInference);
+ui.compare.addEventListener("click", runComparison);
 
 updateModelDescription();
 updateControls();

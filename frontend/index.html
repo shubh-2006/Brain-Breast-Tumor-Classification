@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -47,7 +48,6 @@
                     <div class="field-label">Image</div>
 
                     <div class="drop-zone" id="drop-zone">
-
                         <input
                             type="file"
                             id="image-input"
@@ -61,7 +61,6 @@
                             <span>or drag and drop here</span>
                             <small>JPEG or PNG · Maximum 10 MB</small>
                         </label>
-
                     </div>
 
                     <div class="file-info" id="file-info" hidden>
@@ -83,7 +82,9 @@
                     <select id="model-select" name="model_id">
                         <option value="baseline">Baseline CNN</option>
                         <option value="resnet50">ResNet50</option>
-                        <option value="trig" selected>Trigonometric CNN</option>
+                        <option value="trig" selected>
+                            Trigonometric CNN
+                        </option>
                     </select>
 
                     <p
@@ -92,14 +93,28 @@
                     ></p>
                 </div>
 
-                <button
-                    type="submit"
-                    id="analyze-button"
-                    class="primary-button"
-                    disabled
-                >
-                    Run inference
-                </button>
+                <div class="inference-actions">
+
+                    <button
+                        type="submit"
+                        id="analyze-button"
+                        class="primary-button"
+                        disabled
+                    >
+                        Run inference
+                    </button>
+
+                    <button
+                        type="button"
+                        id="compare-button"
+                        class="secondary-button"
+                        aria-controls="comparison-panel"
+                        disabled
+                    >
+                        Compare models
+                    </button>
+
+                </div>
 
                 <div
                     id="analysis-status"
@@ -135,13 +150,14 @@
 
                 <div class="section-heading">
                     <h2>Image viewer</h2>
+
                     <span
                         class="image-dimensions"
                         id="image-dimensions"
                     ></span>
                 </div>
 
-                <div class="image-grid">
+                <div class="image-grid" id="image-grid">
 
                     <figure class="image-card">
                         <figcaption>Source image</figcaption>
@@ -162,7 +178,10 @@
                         </div>
                     </figure>
 
-                    <figure class="image-card">
+                    <figure
+                        class="image-card"
+                        id="single-gradcam-card"
+                    >
                         <figcaption>Grad-CAM overlay</figcaption>
 
                         <div class="image-stage">
@@ -190,7 +209,10 @@
 
             </section>
 
-            <section class="results-panel panel">
+            <section
+                class="results-panel panel"
+                id="single-results-panel"
+            >
 
                 <div class="section-heading">
                     <h2>Model output</h2>
@@ -200,17 +222,23 @@
                 <div class="metrics-grid" aria-live="polite">
 
                     <article class="metric">
-                        <span class="metric-label">Predicted class</span>
+                        <span class="metric-label">
+                            Predicted class
+                        </span>
                         <strong id="prediction-label">—</strong>
                     </article>
 
                     <article class="metric">
-                        <span class="metric-label">Model score</span>
+                        <span class="metric-label">
+                            Model score
+                        </span>
                         <strong id="confidence-value">—</strong>
                     </article>
 
                     <article class="metric">
-                        <span class="metric-label">Inference latency</span>
+                        <span class="metric-label">
+                            Inference latency
+                        </span>
                         <strong id="latency-value">—</strong>
                     </article>
 
@@ -231,6 +259,45 @@
                         not estimates of diagnostic certainty.
                     </p>
                 </section>
+
+            </section>
+
+            <section
+                class="comparison-panel panel"
+                id="comparison-panel"
+                aria-labelledby="comparison-title"
+                hidden
+            >
+
+                <div class="section-heading">
+                    <h2 id="comparison-title">Model comparison</h2>
+                    <span id="comparison-count"></span>
+                </div>
+
+                <div
+                    class="comparison-summary"
+                    id="comparison-summary"
+                    role="status"
+                    aria-live="polite"
+                >
+                    Awaiting model predictions.
+                </div>
+
+                <div
+                    class="comparison-grid"
+                    id="comparison-grid"
+                ></div>
+
+                <p class="interpretation-note">
+                    Each overlay corresponds to that model's predicted
+                    class. Models may therefore explain different classes.
+                </p>
+
+                <p class="interpretation-note">
+                    Model agreement does not establish correctness.
+                    Scores are uncalibrated and inference times are
+                    individual measurements, not controlled benchmarks.
+                </p>
 
             </section>
 
