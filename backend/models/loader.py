@@ -1,3 +1,5 @@
+import logging
+from time import perf_counter
 
 import numpy as np
 import tensorflow as tf
@@ -14,7 +16,10 @@ from backend.config import (
 )
 
 
-# Original custom trigonometric layer
+logger = logging.getLogger(__name__)
+
+
+# Keep the original serialization namespace for existing model artifacts.
 @tf.keras.utils.register_keras_serializable(package="OncoScan")
 class TrigConv2D(tf.keras.layers.Layer):
 
@@ -94,7 +99,6 @@ class TrigConv2D(tf.keras.layers.Layer):
         return config
 
 
-# Resolve model location
 def resolve_model_path(model_id, source="auto"):
 
     if model_id not in MODEL_REGISTRY:
@@ -109,14 +113,14 @@ def resolve_model_path(model_id, source="auto"):
 
     if source != "hub" and local_path.is_file():
 
-        print(f"Loading local model: {local_path}")
+        logger.info("Loading model: model=%s source=local", model_id)
 
         return str(local_path)
 
     if source == "local":
         raise FileNotFoundError(local_path)
 
-    print(f"Downloading model: {model_spec.filename}")
+    logger.info("Retrieving model: model=%s source=hub", model_id)
 
     return hf_hub_download(
         repo_id=HF_REPO_ID,
@@ -124,9 +128,9 @@ def resolve_model_path(model_id, source="auto"):
     )
 
 
-# Model loading factory
 def load_model(model_id=DEFAULT_MODEL, source="auto"):
 
+    start_time = perf_counter()
     model_path = resolve_model_path(model_id, source)
 
     custom_objects = {}
@@ -144,7 +148,6 @@ def load_model(model_id=DEFAULT_MODEL, source="auto"):
         safe_mode=True
     )
 
-    # Validate expected model structure
     if len(model.inputs) != 1 or len(model.outputs) != 1:
         raise ValueError("Unexpected model structure")
 
@@ -154,6 +157,11 @@ def load_model(model_id=DEFAULT_MODEL, source="auto"):
     if tuple(model.outputs[0].shape[1:]) != (len(CLASSES),):
         raise ValueError("Unexpected number of output classes")
 
-    print(f"{MODEL_REGISTRY[model_id].title} loaded successfully")
+    elapsed_ms = (perf_counter() - start_time) * 1000
+    logger.info(
+        "Model ready: model=%s elapsed_ms=%.2f",
+        model_id,
+        elapsed_ms
+    )
 
     return model

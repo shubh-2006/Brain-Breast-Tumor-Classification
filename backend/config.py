@@ -16,7 +16,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 ARTIFACTS_DIR = BASE_DIR / "Artifacts"
 MODELS_DIR = BASE_DIR / "backend" / "models"
-LOGS_DIR = BASE_DIR / "backend" / "logs"
 FRONTEND_DIR = BASE_DIR / "frontend"
 
 

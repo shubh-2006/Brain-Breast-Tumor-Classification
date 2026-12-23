@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 import cv2
 
@@ -36,6 +37,8 @@ from backend.utils.preprocess import (
     ImageTooLargeError
 )
 
+from backend.utils.logger import configure_logging
+
 from backend.utils.service import (
     tumor_service,
     ModelUnavailableError
@@ -45,13 +48,25 @@ from backend.utils.service import (
 logger = logging.getLogger(__name__)
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    configure_logging()
+    logger.info("%s %s started.", APP_NAME, APP_VERSION)
+
+    try:
+        yield
+    finally:
+        logger.info("%s stopped.", APP_NAME)
+
+
 app = FastAPI(
     title=f"{APP_NAME} API",
     description=(
         f"{APP_DESCRIPTION} "
         "For educational and research purposes only."
     ),
-    version=APP_VERSION
+    version=APP_VERSION,
+    lifespan=lifespan
 )
 
 
@@ -129,11 +144,15 @@ def list_models():
 
 
 def run_inference(file, model_id, operation):
-    """Process an uploaded image and translate inference errors
-    into appropriate HTTP responses.
-    """
+    """Map upload and inference failures to HTTP responses."""
+
+    operation_name = getattr(operation, "__name__", "inference")
 
     if model_id not in MODEL_REGISTRY:
+        logger.warning(
+            "Request rejected: operation=%s reason=unknown_model",
+            operation_name
+        )
         raise HTTPException(
             status_code=400,
             detail="Unknown model selected."
@@ -150,25 +169,45 @@ def run_inference(file, model_id, operation):
         return operation(data, model_id)
 
     except ImageTooLargeError as exc:
+        logger.warning(
+            "Upload rejected: operation=%s model=%s reason=image_too_large",
+            operation_name,
+            model_id
+        )
         raise HTTPException(
             status_code=413,
             detail=str(exc)
         ) from exc
 
     except UnsupportedImageError as exc:
+        logger.warning(
+            "Upload rejected: operation=%s model=%s reason=unsupported_format",
+            operation_name,
+            model_id
+        )
         raise HTTPException(
             status_code=415,
             detail=str(exc)
         ) from exc
 
     except InvalidImageError as exc:
+        logger.warning(
+            "Upload rejected: operation=%s model=%s reason=invalid_image",
+            operation_name,
+            model_id
+        )
         raise HTTPException(
             status_code=422,
             detail=str(exc)
         ) from exc
 
     except ModelUnavailableError as exc:
-        logger.exception("Model loading failed.")
+        logger.error(
+            "Model unavailable: operation=%s model=%s error=%s",
+            operation_name,
+            model_id,
+            type(exc.__cause__ or exc).__name__
+        )
 
         raise HTTPException(
             status_code=503,
@@ -176,7 +215,12 @@ def run_inference(file, model_id, operation):
         ) from exc
 
     except Exception as exc:
-        logger.exception("Inference failed.")
+        logger.error(
+            "Inference failed: operation=%s model=%s error=%s",
+            operation_name,
+            model_id,
+            type(exc).__name__
+        )
 
         raise HTTPException(
             status_code=500,
@@ -244,7 +288,11 @@ def gradcam(
             raise RuntimeError("PNG encoding failed.")
 
     except (cv2.error, RuntimeError) as exc:
-        logger.exception("Grad-CAM encoding failed.")
+        logger.error(
+            "Grad-CAM encoding failed: model=%s error=%s",
+            model_id,
+            type(exc).__name__
+        )
 
         raise HTTPException(
             status_code=500,

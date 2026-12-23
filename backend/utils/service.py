@@ -1,3 +1,4 @@
+import logging
 from threading import RLock
 from time import perf_counter
 
@@ -17,6 +18,9 @@ from backend.utils.gradcam import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 class ModelUnavailableError(RuntimeError):
     pass
 
@@ -27,7 +31,6 @@ class TumorDetectionService:
         self._models = {}
         self._lock = RLock()
 
-    # Load and cache models
     def _get_model(self, model_id):
 
         if model_id not in MODEL_REGISTRY:
@@ -44,16 +47,16 @@ class TumorDetectionService:
                     raise ModelUnavailableError(
                         f"Unable to load model: {model_id}"
                     ) from exc
+            else:
+                logger.debug("Using cached model: model=%s", model_id)
 
             return self._models[model_id]
 
-    # Return currently loaded models
     def loaded_models(self):
 
         with self._lock:
             return list(self._models.keys())
 
-    # Classification pipeline
     def predict(self, uploaded_file, model_id=DEFAULT_MODEL):
 
         original_image = decode_image(uploaded_file)
@@ -76,6 +79,12 @@ class TumorDetectionService:
 
             elapsed_ms = (perf_counter() - start_time) * 1000
 
+        logger.info(
+            "Inference completed: model=%s inference_ms=%.2f",
+            model_id,
+            elapsed_ms
+        )
+
         return {
             "model_id": model_id,
             "model_name": MODEL_REGISTRY[model_id].title,
@@ -86,7 +95,6 @@ class TumorDetectionService:
             "inference_ms": round(elapsed_ms, 2)
         }
 
-    # Explainability pipeline
     def gradcam(
         self,
         uploaded_file,
@@ -105,14 +113,23 @@ class TumorDetectionService:
 
             model = self._get_model(model_id)
 
+            start_time = perf_counter()
             heatmap = get_gradcam_heatmap(
                 model,
                 img_array,
                 pred_index=pred_index
             )
 
-        return overlay_gradcam(original_image, heatmap)
+        overlay = overlay_gradcam(original_image, heatmap)
+        elapsed_ms = (perf_counter() - start_time) * 1000
+
+        logger.debug(
+            "Grad-CAM completed: model=%s elapsed_ms=%.2f",
+            model_id,
+            elapsed_ms
+        )
+
+        return overlay
 
 
-# Shared service instance
 tumor_service = TumorDetectionService()
