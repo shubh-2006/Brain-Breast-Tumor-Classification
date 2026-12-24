@@ -1,3 +1,4 @@
+from hashlib import sha256
 import logging
 from contextlib import asynccontextmanager
 
@@ -20,7 +21,8 @@ from backend.config import (
     APP_VERSION,
     DEFAULT_MODEL,
     MODEL_REGISTRY,
-    FRONTEND_DIR
+    FRONTEND_DIR,
+    PUBLIC_DEMO
 )
 
 from backend.research import router as research_router
@@ -48,6 +50,25 @@ from backend.utils.service import (
 
 
 logger = logging.getLogger(__name__)
+
+DEMO_EXAMPLE_NAMES = (
+    "brain-no-tumor.jpg",
+    "brain-tumor.jpg",
+    "breast-normal.png",
+    "breast-benign.png",
+    "breast-malignant.png",
+)
+
+DEMO_HASHES = (
+    frozenset(
+        sha256(
+            (FRONTEND_DIR / "examples" / name).read_bytes()
+        ).digest()
+        for name in DEMO_EXAMPLE_NAMES
+    )
+    if PUBLIC_DEMO
+    else frozenset()
+)
 
 
 @asynccontextmanager
@@ -86,6 +107,10 @@ INFERENCE_ERRORS = {
         "model": ErrorResponse,
         "description": "Unknown model"
     },
+    403: {
+        "model": ErrorResponse,
+        "description": "Image not approved for public demonstration"
+    },
     413: {
         "model": ErrorResponse,
         "description": "Image too large"
@@ -108,6 +133,9 @@ INFERENCE_ERRORS = {
     }
 }
 
+@app.get("/demo-config", include_in_schema=False)
+def demo_config():
+    return {"public_demo": PUBLIC_DEMO}
 
 @app.get("/", include_in_schema=False)
 def home():
@@ -170,6 +198,12 @@ def run_inference(file, model_id, operation):
                 "Maximum upload size is 10 MB."
             )
 
+        if PUBLIC_DEMO and sha256(data).digest() not in DEMO_HASHES:
+           raise HTTPException(
+            status_code=403,
+            detail="The public demo supports approved example images only."
+        )
+
         return operation(data, model_id)
 
     except ImageTooLargeError as exc:
@@ -217,6 +251,10 @@ def run_inference(file, model_id, operation):
             status_code=503,
             detail="The selected model is unavailable."
         ) from exc
+
+    except HTTPException:
+        raise
+
 
     except Exception as exc:
         logger.error(

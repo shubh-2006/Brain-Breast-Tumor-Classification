@@ -111,6 +111,26 @@ Visit:
 - [http://localhost:8000/research](http://localhost:8000/research) — Research dashboard
 - [http://localhost:8000/docs](http://localhost:8000/docs) — API documentation
 
+## Application modes
+
+By default, the application runs in local research mode,
+where users can upload their own research images.
+
+For a public demonstration, inference can be restricted
+to a fixed set of approved example images.
+
+```powershell
+$env:MORPHOTRIAD_PUBLIC_DEMO = "1"
+uv run python run.py
+```
+
+Public demo mode requires the five example images in
+`frontend/examples/`. Images are verified using SHA-256
+before inference.
+
+Set `MORPHOTRIAD_PUBLIC_DEMO` to `0` to return to local
+research mode.
+
 ## Testing
 
 ```bash
@@ -124,6 +144,11 @@ The tests cover the backend API, preprocessing, model loading, prediction, Grad-
 The models were evaluated on an internal test split, not on an external clinical dataset. Predictions can be wrong even when the model reports a high score. Grad-CAM helps visualize features related to a prediction but does not provide reliable tumor segmentation.
 
 This project is intended for learning and research only, not clinical diagnosis.
+
+The models assume that input images belong to the supported
+imaging modalities. Unrelated images may receive confident
+but meaningless predictions because the models do not
+perform out-of-distribution detection.
 
 ## License
 

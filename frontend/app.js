@@ -77,6 +77,7 @@ let apiOnline = false;
 let registryLoaded = false;
 let checkingApi = false;
 let busy = false;
+let publicDemo = true;
 let availableModels = [];
 const comparisonUrls = new Set();
 
@@ -95,9 +96,11 @@ function updateControls() {
         ? "Comparing models..."
         : "Compare all models";
 
-    ui.input.disabled = Boolean(busy);
+    ui.input.disabled = Boolean(busy) || publicDemo;
+    ui.dropZone.hidden = publicDemo;
     ui.model.disabled = Boolean(busy);
     ui.remove.disabled = Boolean(busy);
+    byId("example-select").disabled = Boolean(busy);
 }
 
 
@@ -225,6 +228,19 @@ async function checkApi() {
         if (data.status !== "ok") {
             throw new Error("Unexpected health response.");
         }
+
+        const configResponse = await request("/demo-config", {
+            cache: "no-store",
+            signal: AbortSignal.timeout(5000)
+        });
+
+        const config = await configResponse.json();
+
+        if (typeof config.public_demo !== "boolean") {
+            throw new Error("Invalid demo configuration.");
+        }
+
+        publicDemo = config.public_demo;
 
         if (!registryLoaded) {
             await loadModelRegistry();
@@ -891,7 +907,7 @@ ui.dropZone.addEventListener("drop", (event) => {
 
     ui.dropZone.classList.remove("dragover");
 
-    if (busy) {
+    if (busy || publicDemo) {
         return;
     }
 
@@ -914,6 +930,46 @@ ui.model.addEventListener("change", () => {
 
 ui.form.addEventListener("submit", runInference);
 ui.compare.addEventListener("click", runComparison);
+
+byId("example-select").addEventListener("change", async (event) => {
+    const filename = event.target.value;
+    event.target.value = "";
+
+    if (!filename || busy) return;
+
+    busy = "example";
+    updateControls();
+    showError();
+
+    let file;
+
+    try {
+        const response = await fetch(
+            "/static/examples/" + encodeURIComponent(filename),
+            { signal: AbortSignal.timeout(10000) }
+        );
+
+        if (!response.ok) {
+            throw new Error("Example unavailable");
+        }
+
+        const blob = await response.blob();
+        const type = filename.endsWith(".png")
+            ? "image/png"
+            : "image/jpeg";
+
+        file = new File([blob], filename, { type });
+
+    } catch {
+        showError("Unable to load the example image.");
+    } finally {
+        busy = false;
+        updateControls();
+    }
+
+    if (file) await selectImage(file);
+});
+
 
 updateModelDescription();
 updateControls();

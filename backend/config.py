@@ -23,6 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 ARTIFACTS_DIR = BASE_DIR / "Artifacts"
 MODELS_DIR = BASE_DIR / "backend" / "models"
 FRONTEND_DIR = BASE_DIR / "frontend"
+PUBLIC_DEMO = os.getenv("MORPHOTRIAD_PUBLIC_DEMO", "0") == "1"
 
 
 # Hugging Face configuration
