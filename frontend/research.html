@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="MorphoTriad model evaluation, reproducibility and research evidence.">
+    <title>MorphoTriad | Research dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/research.css">
+    <script src="/static/research.js" defer></script>
+</head>
+<body class="research-page">
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div><h1>MorphoTriad</h1><p>Brain &amp; breast imaging research</p></div>
+        </div>
+        <nav class="research-header-actions" aria-label="Application">
+            <a class="research-nav-link" href="/">Inference workspace</a>
+            <a class="research-nav-link current" href="/research" aria-current="page">Research</a>
+        </nav>
+    </header>
+    <main class="research-shell">
+        <aside class="research-sidebar" aria-label="Research sections">
+            <nav class="research-toc">
+                <a href="#overview">Overview</a>
+                <a href="#performance">Model performance</a>
+                <a href="#statistics">Statistical comparisons</a>
+                <a href="#classes">Class-level results</a>
+                <a href="#deployment">Deployment trade-offs</a>
+                <a href="#calibration">Calibration</a>
+                <a href="#benchmarks">CPU benchmarks</a>
+                <a href="#localization">Grad-CAM localization</a>
+                <a href="#dataset">Dataset &amp; methodology</a>
+                <a href="#limitations">Limitations</a>
+            </nav>
+            <p class="research-sidebar-note">Research use only. Internal holdout results do not establish clinical validity.</p>
+        </aside>
+        <div class="research-content">
+            <section id="overview" class="research-intro">
+                <div class="research-heading">
+                    <div>
+                        <h2>Research dashboard</h2>
+                        <p>Five architectures, three training seeds and a similarity-audited internal test partition.</p>
+                    </div>
+                    <a class="research-nav-link" href="/api/research" target="_blank" rel="noopener">View source JSON</a>
+                </div>
+                <p id="loading" role="status" class="research-notice">Loading verified evaluation results…</p>
+                <p id="error" role="alert" class="research-error" hidden></p>
+                <div id="overview-metrics" class="research-metrics" hidden></div>
+            </section>
+            <div id="evidence" hidden>
+                <section id="performance" class="research-panel">
+                    <div class="research-heading">
+                        <div><h2>Held-out test performance</h2><p>Across all three training seeds. Values are mean ± sample standard deviation.</p></div>
+                    </div>
+                    <div id="performance-table" class="research-table"></div>
+                    <details><summary>Validation results and individual test runs</summary>
+                        <h3>Validation mean ± SD</h3><div id="validation-table" class="research-table"></div>
+                        <h3>Individual test runs</h3><div id="seed-table" class="research-table"></div>
+                    </details>
+                </section>
+                <section id="statistics" class="research-panel">
+                    <div class="research-heading">
+                        <div><h2>Statistical comparisons</h2><p>95% bootstrap confidence intervals, conditional on the fixed evaluated checkpoints.</p></div>
+                        <label class="research-control">Metric
+                            <select id="stat-metric">
+                                <option value="macro_f1">Macro F1</option>
+                                <option value="group_weighted_f1">Group-weighted F1</option>
+                            </select>
+                        </label>
+                    </div>
+                    <h3>Architecture estimates</h3>
+                    <div id="ci-chart" class="research-forest"></div>
+                    <h3>Harmonic Spatial versus other architectures</h3>
+                    <p class="research-muted">Difference = Harmonic Spatial − reference. An interval containing zero does not establish a reliable directional difference. Comparisons are descriptive and not adjusted for multiple testing.</p>
+                    <div id="paired-chart" class="research-forest"></div>
+                </section>
+                <section id="classes" class="research-panel">
+                    <div class="research-heading">
+                        <div><h2>Class-level results</h2><p>Mean across three seeds; class order matches the deployment manifest.</p></div>
+                        <label class="research-control">Metric
+                            <select id="class-metric">
+                                <option value="f1">F1</option><option value="recall">Recall</option><option value="precision">Precision</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="class-table" class="research-table"></div>
+                    <p class="research-muted">Brain MRI and breast ultrasound are different modalities. The five-class task should not be interpreted as one clinical diagnostic pathway.</p>
+                </section>
+                <section id="deployment" class="research-panel">
+                    <div class="research-heading"><div><h2>Deployment trade-offs</h2><p>One checkpoint per architecture, selected using validation performance. These are not three-seed averages.</p></div></div>
+                    <div id="deployment-table" class="research-table"></div>
+                    <p id="deployment-insight" class="research-callout"></p>
+                    <p class="research-muted">Fixed filter values are shown separately from the Keras parameter count. A smaller checkpoint does not necessarily imply lower latency.</p>
+                </section>
+                <section id="calibration" class="research-panel">
+                    <div class="research-heading">
+                        <div><h2>Calibration</h2><p>Original versus temperature-scaled held-out scores, averaged across seeds. Lower is better.</p></div>
+                        <label class="research-control">Metric
+                            <select id="cal-metric">
+                                <option value="nll">Negative log likelihood</option><option value="brier_score">Brier score</option><option value="ece">Expected calibration error</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="cal-table" class="research-table"></div>
+                    <p id="cal-insight" class="research-callout"></p>
+                    <p class="research-muted">Temperatures were fitted using validation predictions. Calibration does not establish individual disease risk.</p>
+                </section>
+                <section id="benchmarks" class="research-panel">
+                    <div class="research-heading">
+                        <div><h2>Controlled CPU inference benchmarks</h2><p id="benchmark-env"></p></div>
+                        <label class="research-control">Batch size
+                            <select id="batch-size">
+                                <option value="1">1 image</option><option value="32">32 images</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="benchmark-table" class="research-table"></div>
+                    <p class="research-muted">Original Kaggle benchmark environment, not this device. Timings exclude loading, web request, upload, and Grad-CAM overhead.</p>
+                </section>
+                <section id="localization" class="research-panel">
+                    <div class="research-heading">
+                        <div><h2>Grad-CAM localization</h2><p id="localization-info"></p></div>
+                        <label class="research-control">Reference label
+                            <select id="loc-label">
+                                <option value="all">All annotated images</option><option value="Tumor">Brain tumor</option><option value="Benign">Benign</option><option value="Malignant">Malignant</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="loc-table" class="research-table"></div>
+                    <p class="research-callout">Grad-CAM is not segmentation. Low overlap, off-lesion activation and all-zero maps are evidence of important limitations, not features to hide.</p>
+                    <p class="research-muted">Activation inside = proportion of heatmap mass inside the reference mask; excess activation subtracts the mask area fraction. Peak hit checks the maximum activation location. IoU uses the normalized heatmap threshold of 0.5.</p>
+                </section>
+                <section id="dataset" class="research-panel">
+                    <div class="research-heading"><div><h2>Dataset and methodology</h2><p id="dataset-name"></p></div></div>
+                    <div id="audit-metrics" class="research-metrics"></div>
+                    <div id="split-visual" class="research-split"></div>
+                    <div id="split-table" class="research-table"></div>
+                    <h3>Audit decisions</h3><ul id="audit-decisions" class="research-list"></ul>
+                    <h3>Training protocol</h3><ul id="training-protocol" class="research-list"></ul>
+                    <details><summary>Manifest fingerprint and audit limitations</summary>
+                        <p class="research-muted research-hash" id="manifest-hash"></p>
+                        <ul id="audit-limitations" class="research-list"></ul>
+                    </details>
+                </section>
+                <section id="limitations" class="research-panel">
+                    <h2>Research limitations</h2>
+                    <ul id="limitations-list" class="research-list"></ul>
+                </section>
+            </div>
+        </div>
+    </main>
+    <footer class="app-footer"><span>MorphoTriad · Research evidence</span><a href="/">Return to inference</a></footer>
+</body>
+</html>

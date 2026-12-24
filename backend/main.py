@@ -23,6 +23,8 @@ from backend.config import (
     FRONTEND_DIR
 )
 
+from backend.research import router as research_router
+
 from backend.schemas import (
     HealthResponse,
     ModelsResponse,
@@ -69,6 +71,8 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+
+app.include_router(research_router)
 
 app.mount(
     "/static",
