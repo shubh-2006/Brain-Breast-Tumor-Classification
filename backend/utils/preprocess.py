@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 
 from PIL import Image, UnidentifiedImageError
+from backend.models.registry import EVALUATED_REGISTRY
 
 from backend.config import (
     IMG_SIZE,
@@ -89,17 +90,11 @@ def decode_image(uploaded_file):
 
 
 # Convert a decoded image into a model-ready tensor
-def prepare_input(original_image, model_id=DEFAULT_MODEL):
-
-    if model_id not in MODEL_REGISTRY:
-        raise ValueError(f"Unknown model: {model_id}")
-
-    model_spec = MODEL_REGISTRY[model_id]
+def _prepare_tensor(original_image, color_order):
 
     img = original_image
 
-    if model_spec.color_order == "RGB":
-
+    if color_order == "RGB":
         img = cv2.cvtColor(
             img,
             cv2.COLOR_BGR2RGB
@@ -113,10 +108,31 @@ def prepare_input(original_image, model_id=DEFAULT_MODEL):
 
     img = img.astype(np.float32) / 255.0
 
-    img = np.expand_dims(img, axis=0)
+    return np.expand_dims(img, axis=0)
 
-    return img
 
+def prepare_input(original_image, model_id=DEFAULT_MODEL):
+
+    if model_id not in MODEL_REGISTRY:
+        raise ValueError(f"Unknown model: {model_id}")
+
+    return _prepare_tensor(
+        original_image,
+        MODEL_REGISTRY[model_id].color_order
+    )
+
+
+def prepare_evaluated_input(original_image, model_id):
+
+    if model_id not in EVALUATED_REGISTRY:
+        raise ValueError(
+            f"Unknown evaluated model: {model_id}"
+        )
+
+    return _prepare_tensor(
+        original_image,
+        EVALUATED_REGISTRY[model_id].color_order
+    )
 
 # Main preprocessing function
 def preprocess_image(uploaded_file, model_id=DEFAULT_MODEL):

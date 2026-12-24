@@ -1,10 +1,11 @@
 
 import numpy as np
 
+from backend.utils.calibration import temperature_scale
 from backend.config import CLASSES, IMG_SIZE
 
 
-def predict_image(model, img):
+def predict_image(model, img, *, temperature=None):
 
     img = np.asarray(img, dtype=np.float32)
 
@@ -46,6 +47,12 @@ def predict_image(model, img):
 
     if not np.isclose(probabilities.sum(), 1.0, atol=1e-4):
         raise ValueError("Model probabilities must sum to 1.")
+
+    if temperature is not None:
+        probabilities = temperature_scale(
+            probabilities,
+            temperature
+        )
 
     # Identify the highest-scoring class
     predicted_index = int(np.argmax(probabilities))
