@@ -12,6 +12,7 @@
     <title>MorphoTriad | Imaging Research</title>
 
     <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/research.css">
     <script src="/static/app.js" defer></script>
 </head>
 
@@ -27,25 +28,29 @@
 
             <div>
                 <h1>MorphoTriad</h1>
-                <p>Brain &amp; breast imaging research</p>
+                <p>Brain MRI &amp; breast ultrasound research</p>
             </div>
         </div>
 
-        <div class="api-status" id="api-status" role="status">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="api-status-text">Checking API...</span>
+        <div class="research-header-actions">
+            <a class="research-nav-link" href="/research">Research dashboard</a>
+            <div class="api-status" id="api-status" role="status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="api-status-text">Connecting to analysis service…</span>
+            </div>
         </div>
     </header>
 
     <main class="workspace">
 
         <aside class="control-panel">
-            <h2>Input</h2>
+            <h2>Upload and settings</h2>
+            <p class="field-help upload-scope">Use a brain MRI slice or breast ultrasound research image. Do not upload personal scans or identifiable patient information.</p>
 
             <form id="analysis-form">
 
                 <div class="form-group">
-                    <div class="field-label">Image</div>
+                    <div class="field-label">Research image</div>
 
                     <div class="drop-zone" id="drop-zone">
                         <input
@@ -77,14 +82,14 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="model-select">Model</label>
+                    <label for="model-select">Choose a model</label>
 
                     <select id="model-select" name="model_id">
                         <option value="baseline">Baseline CNN</option>
+                        <option value="harmonic_spatial" selected>Harmonic Spatial CNN</option>
+                        <option value="matched_spatial">Matched Spatial CNN</option>
+                        <option value="original_trig">Original Trigonometric CNN</option>
                         <option value="resnet50">ResNet50</option>
-                        <option value="trig" selected>
-                            Trigonometric CNN
-                        </option>
                     </select>
 
                     <p
@@ -101,7 +106,7 @@
                         class="primary-button"
                         disabled
                     >
-                        Run inference
+                        Analyze research image
                     </button>
 
                     <button
@@ -111,7 +116,7 @@
                         aria-controls="comparison-panel"
                         disabled
                     >
-                        Compare models
+                        Compare all models
                     </button>
 
                 </div>
@@ -137,9 +142,7 @@
                 <h3>Research use only</h3>
 
                 <p>
-                    Use de-identified research images.
-                    Experimental model outputs must not
-                    be used for medical decisions.
+                    This is an experimental image classifier, not a medical diagnosis. It cannot confirm or rule out a tumor.
                 </p>
             </section>
         </aside>
@@ -160,7 +163,7 @@
                 <div class="image-grid" id="image-grid">
 
                     <figure class="image-card">
-                        <figcaption>Source image</figcaption>
+                        <figcaption>Original image</figcaption>
 
                         <div class="image-stage">
                             <img
@@ -182,12 +185,12 @@
                         class="image-card"
                         id="single-gradcam-card"
                     >
-                        <figcaption>Grad-CAM overlay</figcaption>
+                        <figcaption>Model attention map (Grad-CAM)</figcaption>
 
                         <div class="image-stage">
                             <img
                                 id="gradcam-image"
-                                alt="Grad-CAM activation overlay"
+                                alt="Grad-CAM map showing regions contributing to the model prediction"
                                 hidden
                             >
 
@@ -195,7 +198,7 @@
                                 class="image-placeholder"
                                 id="gradcam-placeholder"
                             >
-                                Awaiting inference
+                                Waiting for analysis
                             </div>
                         </div>
                     </figure>
@@ -203,9 +206,34 @@
                 </div>
 
                 <p class="interpretation-note">
-                    Grad-CAM shows features contributing to the
-                    prediction, not verified tumor boundaries.
+                    Warmer colors show stronger positive contributions to the model’s prediction, not verified tumor boundaries. Little or no visible highlighting may mean no positive activation was found.
                 </p>
+
+                <details class="help-details">
+                    <summary>Which images and labels does this project use?</summary>
+                    <div class="help-content">
+                        <p>Brain MRI uses magnetic fields and radio waves to create brain images. Breast ultrasound uses sound waves to create images of breast tissue. CT scans and other imaging types are outside this project’s training data. The upload form does not verify which imaging type a file contains.</p>
+                        <div class="label-guide">
+                            <div>
+                                <h3>Brain MRI</h3>
+                                <dl>
+                                    <dt>No Tumor</dt><dd>Images labeled as having no brain tumor in the dataset.</dd>
+                                    <dt>Tumor</dt><dd>Images labeled as containing a brain tumor.</dd>
+                                </dl>
+                            </div>
+                            <div>
+                                <h3>Breast ultrasound</h3>
+                                <dl>
+                                    <dt>Normal</dt><dd>Images labeled as normal breast tissue.</dd>
+                                    <dt>Benign</dt><dd>Images labeled with a non-cancerous abnormality. Benign does not necessarily mean harmless.</dd>
+                                    <dt>Malignant</dt><dd>Images labeled with a cancerous abnormality.</dd>
+                                </dl>
+                            </div>
+                        </div>
+                        <p>The classifier returns all five labels together. It does not establish whether an individual has a disease.</p>
+                        <p class="help-links">Learn more: <a href="https://www.radiologyinfo.org/en/info/mri-brain" target="_blank" rel="noopener noreferrer">Brain MRI</a> · <a href="https://www.radiologyinfo.org/en/info/breastus" target="_blank" rel="noopener noreferrer">Breast ultrasound</a> · <a href="https://www.cancer.gov/publications/dictionaries/cancer-terms/def/tumor" target="_blank" rel="noopener noreferrer">Tumors and cancer</a></p>
+                    </div>
+                </details>
 
             </section>
 
@@ -215,7 +243,7 @@
             >
 
                 <div class="section-heading">
-                    <h2>Model output</h2>
+                    <h2>Analysis results</h2>
                     <span id="result-model"></span>
                 </div>
 
@@ -223,40 +251,41 @@
 
                     <article class="metric">
                         <span class="metric-label">
-                            Predicted class
+                            Model prediction
                         </span>
                         <strong id="prediction-label">—</strong>
                     </article>
 
                     <article class="metric">
                         <span class="metric-label">
-                            Model score
+                            Model score (calibrated)
                         </span>
                         <strong id="confidence-value">—</strong>
                     </article>
 
                     <article class="metric">
                         <span class="metric-label">
-                            Inference latency
+                            Prediction time
                         </span>
                         <strong id="latency-value">—</strong>
                     </article>
 
                 </div>
 
+                <p class="prediction-explanation" id="prediction-explanation" aria-live="polite" hidden></p>
+
                 <section class="probability-section">
-                    <h3>Class scores</h3>
+                    <h3>Scores for each label</h3>
 
                     <div
                         class="probability-list"
                         id="probability-list"
                     >
-                        <p class="empty-state">No class scores yet.</p>
+                        <p class="empty-state">Scores appear after analysis.</p>
                     </div>
 
                     <p class="interpretation-note">
-                        Scores are uncalibrated model probabilities,
-                        not estimates of diagnostic certainty.
+                        Scores show how strongly the model favors each label after calibration. They are not a person’s chance of having a disease. Prediction time measures the model call, not the full upload and map-generation process.
                     </p>
                 </section>
 
@@ -280,7 +309,7 @@
                     role="status"
                     aria-live="polite"
                 >
-                    Awaiting model predictions.
+                    Waiting for model predictions.
                 </div>
 
                 <div
@@ -289,14 +318,11 @@
                 ></div>
 
                 <p class="interpretation-note">
-                    Each overlay corresponds to that model's predicted
-                    class. Models may therefore explain different classes.
+                    Each attention map explains that model’s predicted label, so different models may highlight different regions.
                 </p>
 
                 <p class="interpretation-note">
-                    Model agreement does not establish correctness.
-                    Scores are uncalibrated and inference times are
-                    individual measurements, not controlled benchmarks.
+                    Agreement between models does not establish correctness. These scores are model probabilities, not clinical certainty. The times are individual predictions, not controlled speed tests.
                 </p>
 
             </section>

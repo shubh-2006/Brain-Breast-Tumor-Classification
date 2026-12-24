@@ -5,7 +5,11 @@ import numpy as np
 import pytest
 import tensorflow as tf
 
-from backend.config import CLASSES, IMG_SIZE, MODEL_REGISTRY
+from backend.config import (
+    CLASSES,
+    IMG_SIZE,
+    LEGACY_MODEL_REGISTRY as MODEL_REGISTRY
+)
 from backend.models import loader
 from backend.models.loader import TrigConv2D
 

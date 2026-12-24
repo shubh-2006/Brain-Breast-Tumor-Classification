@@ -1,20 +1,37 @@
-
 import cv2
 import numpy as np
 import tensorflow as tf
 
 
-# Identify the final spatial feature layer
+def _find_resnet_backbone(model):
+
+    for layer in model.layers:
+
+        if isinstance(layer, tf.keras.Model):
+
+            if (
+                layer.layers
+                and layer.layers[-1].name == "conv5_block3_out"
+            ):
+                return layer
+
+    return None
+
+
 def find_last_conv_layer(model):
 
-    # Preferred spatial feature layer for ResNet50
     for layer in model.layers:
+
         if layer.name == "conv5_block3_out":
             return layer.name
+
+    if _find_resnet_backbone(model) is not None:
+        return "conv5_block3_out"
 
     conv_types = (
         "Conv2D",
         "TrigConv2D",
+        "HarmonicFilterBank",
         "DepthwiseConv2D",
         "SeparableConv2D"
     )
@@ -22,14 +39,74 @@ def find_last_conv_layer(model):
     for layer in reversed(model.layers):
 
         if layer.__class__.__name__ in conv_types:
+
             if len(layer.output.shape) == 4:
                 return layer.name
 
-    raise ValueError("No suitable convolutional layer found.")
+    raise ValueError(
+        "No suitable convolutional layer found."
+    )
 
 
-# Generate Grad-CAM heatmap
-def get_gradcam_heatmap(
+def _extract_features(model, image_tensor, layer_name):
+
+    backbone = _find_resnet_backbone(model)
+
+    if (
+        backbone is not None
+        and layer_name == "conv5_block3_out"
+    ):
+
+        preprocessing = model.get_layer(
+            "imagenet_preprocessing"
+        )
+
+        prefix = tf.keras.Model(
+            inputs=model.inputs,
+            outputs=preprocessing.output
+        )
+
+        prepared = prefix(
+            image_tensor,
+            training=False
+        )
+
+        features = backbone(
+            prepared,
+            training=False
+        )
+
+        split_layer = backbone
+
+    else:
+
+        split_layer = model.get_layer(layer_name)
+
+        extractor = tf.keras.Model(
+            inputs=model.inputs,
+            outputs=split_layer.output
+        )
+
+        features = extractor(
+            image_tensor,
+            training=False
+        )
+
+    if len(features.shape) != 4:
+        raise ValueError(
+            "Expected four-dimensional spatial features."
+        )
+
+    split_index = model.layers.index(split_layer)
+
+    head_layers = model.layers[
+        split_index + 1:-1
+    ]
+
+    return features, head_layers
+
+
+def generate_gradcam(
     model,
     img_array,
     layer_name=None,
@@ -39,86 +116,109 @@ def get_gradcam_heatmap(
     if layer_name is None:
         layer_name = find_last_conv_layer(model)
 
-    target_layer = model.get_layer(layer_name)
+    classifier = model.layers[-1]
 
-    output_layer = model.layers[-1]
-
-    if not isinstance(output_layer, tf.keras.layers.Dense):
-        raise ValueError("Expected a Dense classification layer.")
-
-    # Expose convolutional features and the input
-    # to the final classification layer
-    grad_model = tf.keras.Model(
-        inputs=model.inputs[0],
-        outputs=[
-            target_layer.output,
-            output_layer.input
-        ]
-    )
+    if not isinstance(
+        classifier,
+        tf.keras.layers.Dense
+    ):
+        raise ValueError(
+            "Expected a Dense classification layer."
+        )
 
     image_tensor = tf.convert_to_tensor(
         img_array,
         dtype=tf.float32
     )
 
-    with tf.GradientTape() as tape:
-
-        tape.watch(image_tensor)
-
-        conv_outputs, classifier_inputs = grad_model(
-            image_tensor,
-            training=False
+    if (
+        len(image_tensor.shape) != 4
+        or image_tensor.shape[0] != 1
+    ):
+        raise ValueError(
+            "Grad-CAM expects a single image batch."
         )
 
-        # Reconstruct pre-softmax scores
-        logits = tf.matmul(
-            classifier_inputs,
-            output_layer.kernel
-        )
-
-        if output_layer.use_bias:
-            logits = logits + output_layer.bias
-
-        if pred_index is None:
-            pred_index = int(tf.argmax(logits[0]).numpy())
-
-        if not 0 <= pred_index < int(logits.shape[-1]):
-            raise ValueError("Invalid target class index.")
-
-        class_score = logits[:, pred_index]
-
-    # Calculate gradients
-    grads = tape.gradient(
-        class_score,
-        conv_outputs
+    features, head_layers = _extract_features(
+        model,
+        image_tensor,
+        layer_name
     )
 
-    if grads is None:
+    with tf.GradientTape(
+        watch_accessed_variables=False
+    ) as tape:
+
+        tape.watch(features)
+
+        x = features
+
+        for layer in head_layers:
+
+            if isinstance(
+                layer,
+                (
+                    tf.keras.layers.BatchNormalization,
+                    tf.keras.layers.Dropout
+                )
+            ):
+                x = layer(x, training=False)
+
+            else:
+                x = layer(x)
+
+        logits = tf.matmul(
+            x,
+            classifier.kernel
+        )
+
+        if classifier.use_bias:
+            logits = logits + classifier.bias
+
+        if pred_index is None:
+            pred_index = int(
+                tf.argmax(logits[0]).numpy()
+            )
+
+        if not 0 <= pred_index < int(logits.shape[-1]):
+            raise ValueError(
+                "Invalid target class index."
+            )
+
+        class_score = tf.reduce_sum(
+            logits[:, pred_index]
+        )
+
+    gradients = tape.gradient(
+        class_score,
+        features
+    )
+
+    if gradients is None:
         raise RuntimeError(
             "Unable to calculate Grad-CAM gradients."
         )
 
-    # Compute average gradient for each channel
-    pooled_grads = tf.reduce_mean(
-        grads,
-        axis=(0, 1, 2)
+    weights = tf.reduce_mean(
+        gradients,
+        axis=(1, 2),
+        keepdims=True
     )
 
-    # Weighted combination of feature maps
-    conv_outputs = conv_outputs[0]
-
     heatmap = tf.reduce_sum(
-        conv_outputs * pooled_grads,
+        features * weights,
         axis=-1
     )
 
-    # Retain positive contributions
     heatmap = tf.maximum(heatmap, 0)
 
-    # Safe normalization
     heatmap = tf.math.divide_no_nan(
         heatmap,
-        tf.reduce_max(heatmap)
+        tf.reduce_max(
+            heatmap,
+            axis=(1, 2),
+            keepdims=True
+        )
     )
 
     tf.debugging.assert_all_finite(
@@ -126,7 +226,124 @@ def get_gradcam_heatmap(
         "Grad-CAM contains invalid values."
     )
 
-    return heatmap.numpy()
+    probabilities = tf.nn.softmax(
+        logits,
+        axis=-1
+    )
+
+    return (
+        heatmap[0].numpy(),
+        probabilities.numpy(),
+        int(pred_index)
+    )
+
+
+def get_gradcam_heatmap(
+    model,
+    img_array,
+    layer_name=None,
+    pred_index=None
+):
+
+    heatmap, _, _ = generate_gradcam(
+        model,
+        img_array,
+        layer_name=layer_name,
+        pred_index=pred_index
+    )
+
+    return heatmap
+
+def test_frozen_nested_backbone(input_tensor):
+
+    backbone_inputs = tf.keras.Input(
+        shape=(8, 8, 3)
+    )
+
+    conv = tf.keras.layers.Conv2D(
+        2,
+        1,
+        activation="relu",
+        use_bias=False,
+        name="conv5_block3_out"
+    )
+
+    backbone_outputs = conv(backbone_inputs)
+
+    backbone = tf.keras.Model(
+        backbone_inputs,
+        backbone_outputs,
+        name="resnet50"
+    )
+
+    backbone.trainable = False
+
+    inputs = tf.keras.Input(shape=(8, 8, 3))
+
+    x = tf.keras.layers.Activation(
+        "linear",
+        name="imagenet_preprocessing"
+    )(inputs)
+
+    x = backbone(x, training=False)
+
+    x = tf.keras.layers.GlobalAveragePooling2D()(x)
+
+    classifier = tf.keras.layers.Dense(
+        2,
+        activation="softmax",
+        use_bias=False
+    )
+
+    outputs = classifier(x)
+
+    model = tf.keras.Model(inputs, outputs)
+
+    kernels = np.zeros(
+        (1, 1, 3, 2),
+        dtype=np.float32
+    )
+
+    kernels[0, 0, 0, 0] = 1.0
+    kernels[0, 0, 1, 1] = 1.0
+
+    conv.set_weights([kernels])
+
+    classifier.set_weights([
+        np.eye(2, dtype=np.float32)
+    ])
+
+    heatmap, reconstructed, index = generate_gradcam(
+        model,
+        input_tensor
+    )
+
+    original = model(
+        input_tensor,
+        training=False
+    ).numpy()
+
+    np.testing.assert_allclose(
+        reconstructed,
+        original,
+        atol=1e-6
+    )
+
+    expected = np.zeros(
+        (8, 8),
+        dtype=np.float32
+    )
+
+    expected[:, :4] = 1.0
+
+    np.testing.assert_allclose(
+        heatmap,
+        expected,
+        atol=1e-6
+    )
+
+    assert index == 0
+    assert find_last_conv_layer(model) == "conv5_block3_out"
 
 
 # Superimpose heatmap on original image

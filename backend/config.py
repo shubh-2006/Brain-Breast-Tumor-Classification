@@ -3,6 +3,12 @@ import os
 from pathlib import Path
 from dataclasses import dataclass
 
+from backend.models.registry import (
+    CLASS_ORDER,
+    EVALUATED_REGISTRY,
+    INPUT_SHAPE
+)
+
 APP_NAME = "MorphoTriad"
 APP_VERSION = "0.1.0"
 APP_DESCRIPTION = (
@@ -29,15 +35,8 @@ HF_REPO_ID = os.getenv(
 )
 
 # Image configuration
-IMG_SIZE = 128
-
-CLASSES = (
-    "No Tumor",
-    "Tumor",
-    "Benign",
-    "Malignant",
-    "Normal"
-)
+IMG_SIZE = INPUT_SHAPE[0]
+CLASSES = CLASS_ORDER
 
 
 # Model configuration
@@ -48,7 +47,7 @@ class ModelSpec:
     color_order: str
 
 
-MODEL_REGISTRY = {
+LEGACY_MODEL_REGISTRY = {
     "baseline": ModelSpec(
         "Baseline CNN",
         "baseline_cnn.keras",
@@ -69,7 +68,9 @@ MODEL_REGISTRY = {
 }
 
 
-DEFAULT_MODEL = "trig"
+LEGACY_DEFAULT_MODEL = "trig"
 
-# Compatibility with the original loader for now
+# Only verified evaluated checkpoints are available through the API.
+MODEL_REGISTRY = EVALUATED_REGISTRY
+DEFAULT_MODEL = "harmonic_spatial"
 MODEL_FILENAME = MODEL_REGISTRY[DEFAULT_MODEL].filename

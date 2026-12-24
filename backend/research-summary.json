@@ -1,0 +1,1341 @@
+{
+  "project": "MorphoTriad",
+  "schema_version": 1,
+  "purpose": "Research and education",
+  "class_order": [
+    "No Tumor",
+    "Tumor",
+    "Benign",
+    "Malignant",
+    "Normal"
+  ],
+  "manifest_sha256": "2a7b1bf18acca18056aa59c76232ce09876c71514bc8c0352e8f9fb548d2c150",
+  "dataset_audit": {
+    "dataset": "khaledhellmy/brain-breast-tumor",
+    "class_order": [
+      "No Tumor",
+      "Tumor",
+      "Benign",
+      "Malignant",
+      "Normal"
+    ],
+    "seed": 42,
+    "validation_fraction": 0.2,
+    "counts": {
+      "total_files": 3245,
+      "classification_images": 1981,
+      "segmentation_masks": 1264,
+      "valid_images": 1981,
+      "usable_images": 1515,
+      "excluded_images": 466
+    },
+    "exclusions": {
+      "segmentation_mask": 1264,
+      "related_to_test_image": 448,
+      "conflicting_labels": 18
+    },
+    "image_distribution": {
+      "No Tumor": {
+        "train": 197,
+        "validation": 54,
+        "test": 100,
+        "total": 351
+      },
+      "Tumor": {
+        "train": 262,
+        "validation": 63,
+        "test": 100,
+        "total": 425
+      },
+      "Benign": {
+        "train": 306,
+        "validation": 77,
+        "test": 35,
+        "total": 418
+      },
+      "Malignant": {
+        "train": 140,
+        "validation": 34,
+        "test": 30,
+        "total": 204
+      },
+      "Normal": {
+        "train": 69,
+        "validation": 18,
+        "test": 30,
+        "total": 117
+      },
+      "Total": {
+        "train": 974,
+        "validation": 246,
+        "test": 295,
+        "total": 1515
+      }
+    },
+    "group_distribution": {
+      "No Tumor": {
+        "train": 125,
+        "validation": 31,
+        "test": 72
+      },
+      "Tumor": {
+        "train": 140,
+        "validation": 35,
+        "test": 91
+      },
+      "Benign": {
+        "train": 226,
+        "validation": 57,
+        "test": 33
+      },
+      "Malignant": {
+        "train": 126,
+        "validation": 32,
+        "test": 30
+      },
+      "Normal": {
+        "train": 50,
+        "validation": 12,
+        "test": 29
+      }
+    },
+    "similarity": {
+      "phash_threshold": 6,
+      "dhash_threshold": 4,
+      "foreground_ssim_threshold": 0.9,
+      "candidate_pairs": 1914,
+      "grouping_links": 1906,
+      "total_groups": 1097,
+      "included_groups": 1089,
+      "conflicting_groups": 8,
+      "remaining_cross_partition_candidates": 0,
+      "grouping_policy": "Exact duplicates, all same-label hash candidates, and stronger different-label similarity candidates."
+    },
+    "environment": {
+      "python": "3.13.18",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "opencv": "4.14.0",
+      "pillow": "13.0.0",
+      "scikit_learn": "1.6.1",
+      "scikit_image": "0.25.2"
+    },
+    "manifest_sha256": "2a7b1bf18acca18056aa59c76232ce09876c71514bc8c0352e8f9fb548d2c150",
+    "limitations": [
+      "Similarity groups are not verified patient identities.",
+      "Undetected duplicates may remain.",
+      "Conservative grouping may combine distinct images.",
+      "The test partition is an internal holdout, not external validation."
+    ]
+  },
+  "training_protocol": {
+    "models": [
+      "baseline",
+      "resnet50",
+      "original_trig",
+      "harmonic_spatial",
+      "matched_spatial"
+    ],
+    "seeds": [
+      42,
+      123,
+      2026
+    ],
+    "development_seed": 42,
+    "replication_seeds": [
+      123,
+      2026
+    ],
+    "manifest_sha256": "2a7b1bf18acca18056aa59c76232ce09876c71514bc8c0352e8f9fb548d2c150",
+    "primary_metric": "macro_f1",
+    "checkpoint_selection": "minimum_validation_loss",
+    "max_epochs": 30,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "test_partition_reserved": true
+  },
+  "validation_results": [
+    {
+      "model": "baseline",
+      "validation_accuracy_mean": 0.743902439,
+      "validation_accuracy_std": 0.0226331885,
+      "validation_balanced_accuracy_mean": 0.7226636109,
+      "validation_balanced_accuracy_std": 0.0238069552,
+      "validation_macro_f1_mean": 0.7045361288,
+      "validation_macro_f1_std": 0.0227578363,
+      "validation_group_weighted_f1_mean": 0.7012184168,
+      "validation_group_weighted_f1_std": 0.0185529758
+    },
+    {
+      "model": "resnet50",
+      "validation_accuracy_mean": 0.8482384824,
+      "validation_accuracy_std": 0.0084620569,
+      "validation_balanced_accuracy_mean": 0.7857208877,
+      "validation_balanced_accuracy_std": 0.0340619291,
+      "validation_macro_f1_mean": 0.7935072836,
+      "validation_macro_f1_std": 0.0265150429,
+      "validation_group_weighted_f1_mean": 0.8048065142,
+      "validation_group_weighted_f1_std": 0.0309999786
+    },
+    {
+      "model": "original_trig",
+      "validation_accuracy_mean": 0.662601626,
+      "validation_accuracy_std": 0.0306903839,
+      "validation_balanced_accuracy_mean": 0.6140018297,
+      "validation_balanced_accuracy_std": 0.0640633838,
+      "validation_macro_f1_mean": 0.5936954752,
+      "validation_macro_f1_std": 0.0379118289,
+      "validation_group_weighted_f1_mean": 0.5870125421,
+      "validation_group_weighted_f1_std": 0.0453463482
+    },
+    {
+      "model": "harmonic_spatial",
+      "validation_accuracy_mean": 0.77100271,
+      "validation_accuracy_std": 0.045327178,
+      "validation_balanced_accuracy_mean": 0.7488743646,
+      "validation_balanced_accuracy_std": 0.024064009,
+      "validation_macro_f1_mean": 0.7300673584,
+      "validation_macro_f1_std": 0.0329272054,
+      "validation_group_weighted_f1_mean": 0.7243952898,
+      "validation_group_weighted_f1_std": 0.0248694746
+    },
+    {
+      "model": "matched_spatial",
+      "validation_accuracy_mean": 0.7276422764,
+      "validation_accuracy_std": 0.0361308716,
+      "validation_balanced_accuracy_mean": 0.7132784427,
+      "validation_balanced_accuracy_std": 0.0140475018,
+      "validation_macro_f1_mean": 0.6906348903,
+      "validation_macro_f1_std": 0.0267379505,
+      "validation_group_weighted_f1_mean": 0.6719579772,
+      "validation_group_weighted_f1_std": 0.030589759
+    }
+  ],
+  "test_results": [
+    {
+      "model": "baseline",
+      "accuracy_mean": 0.7141242938,
+      "accuracy_std": 0.0039142391,
+      "balanced_accuracy_mean": 0.6536507937,
+      "balanced_accuracy_std": 0.0093320375,
+      "macro_f1_mean": 0.6546152181,
+      "macro_f1_std": 0.0107919083,
+      "group_weighted_f1_mean": 0.6496108534,
+      "group_weighted_f1_std": 0.0164635855,
+      "brain_accuracy_mean": 0.7833333333,
+      "brain_accuracy_std": 0.0057735027,
+      "breast_accuracy_mean": 0.5684210526,
+      "breast_accuracy_std": 0.0210526316
+    },
+    {
+      "model": "resnet50",
+      "accuracy_mean": 0.8587570621,
+      "accuracy_std": 0.0339547553,
+      "balanced_accuracy_mean": 0.8091746032,
+      "balanced_accuracy_std": 0.0410299745,
+      "macro_f1_mean": 0.8078349216,
+      "macro_f1_std": 0.0421083877,
+      "group_weighted_f1_mean": 0.8031570592,
+      "group_weighted_f1_std": 0.0420615611,
+      "brain_accuracy_mean": 0.915,
+      "brain_accuracy_std": 0.0346410162,
+      "breast_accuracy_mean": 0.7403508772,
+      "breast_accuracy_std": 0.0519250828
+    },
+    {
+      "model": "original_trig",
+      "accuracy_mean": 0.6757062147,
+      "accuracy_std": 0.0322182541,
+      "balanced_accuracy_mean": 0.5768253968,
+      "balanced_accuracy_std": 0.0498371346,
+      "macro_f1_mean": 0.5618869204,
+      "macro_f1_std": 0.0543000967,
+      "group_weighted_f1_mean": 0.5578391287,
+      "group_weighted_f1_std": 0.0532354724,
+      "brain_accuracy_mean": 0.7833333333,
+      "brain_accuracy_std": 0.0236290781,
+      "breast_accuracy_mean": 0.449122807,
+      "breast_accuracy_std": 0.0700876644
+    },
+    {
+      "model": "harmonic_spatial",
+      "accuracy_mean": 0.7197740113,
+      "accuracy_std": 0.0292260275,
+      "balanced_accuracy_mean": 0.6777777778,
+      "balanced_accuracy_std": 0.0298948017,
+      "macro_f1_mean": 0.6677986061,
+      "macro_f1_std": 0.0453427206,
+      "group_weighted_f1_mean": 0.664933964,
+      "group_weighted_f1_std": 0.0409510559,
+      "brain_accuracy_mean": 0.7666666667,
+      "brain_accuracy_std": 0.050083264,
+      "breast_accuracy_mean": 0.6210526316,
+      "breast_accuracy_std": 0.0557000276
+    },
+    {
+      "model": "matched_spatial",
+      "accuracy_mean": 0.6813559322,
+      "accuracy_std": 0.013559322,
+      "balanced_accuracy_mean": 0.6172063492,
+      "balanced_accuracy_std": 0.0262477872,
+      "macro_f1_mean": 0.6086805587,
+      "macro_f1_std": 0.021992713,
+      "group_weighted_f1_mean": 0.6006537009,
+      "group_weighted_f1_std": 0.0198508835,
+      "brain_accuracy_mean": 0.7533333333,
+      "brain_accuracy_std": 0.0202072594,
+      "breast_accuracy_mean": 0.5298245614,
+      "breast_accuracy_std": 0.0598551653
+    }
+  ],
+  "individual_test_runs": [
+    {
+      "model": "baseline",
+      "seed": 42,
+      "parameters": 3305285,
+      "accuracy": 0.7186440678,
+      "balanced_accuracy": 0.6643809524,
+      "macro_f1": 0.6667283651,
+      "group_weighted_f1": 0.6686078894,
+      "brain_accuracy": 0.78,
+      "breast_accuracy": 0.5894736842,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.7096253037,
+      "calibrated_nll": 0.6151424646
+    },
+    {
+      "model": "harmonic_spatial",
+      "seed": 42,
+      "parameters": 235061,
+      "accuracy": 0.7254237288,
+      "balanced_accuracy": 0.6534285714,
+      "macro_f1": 0.6227654377,
+      "group_weighted_f1": 0.6263837858,
+      "brain_accuracy": 0.805,
+      "breast_accuracy": 0.5578947368,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.6844504476,
+      "calibrated_nll": 0.6786584854
+    },
+    {
+      "model": "matched_spatial",
+      "seed": 42,
+      "parameters": 236261,
+      "accuracy": 0.6949152542,
+      "balanced_accuracy": 0.6307619048,
+      "macro_f1": 0.6125449298,
+      "group_weighted_f1": 0.6015783247,
+      "brain_accuracy": 0.765,
+      "breast_accuracy": 0.5473684211,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.6533805132,
+      "calibrated_nll": 0.6425972581
+    },
+    {
+      "model": "original_trig",
+      "seed": 42,
+      "parameters": 1973157,
+      "accuracy": 0.6745762712,
+      "balanced_accuracy": 0.5879047619,
+      "macro_f1": 0.5481827929,
+      "group_weighted_f1": 0.5472230081,
+      "brain_accuracy": 0.765,
+      "breast_accuracy": 0.4842105263,
+      "modality_accuracy": 0.9966101695,
+      "original_nll": 0.7927825451,
+      "calibrated_nll": 0.6689317226
+    },
+    {
+      "model": "resnet50",
+      "seed": 42,
+      "parameters": 23850629,
+      "accuracy": 0.8237288136,
+      "balanced_accuracy": 0.7757142857,
+      "macro_f1": 0.7712641821,
+      "group_weighted_f1": 0.7634666127,
+      "brain_accuracy": 0.875,
+      "breast_accuracy": 0.7157894737,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.4489800036,
+      "calibrated_nll": 0.4317660034
+    },
+    {
+      "model": "baseline",
+      "seed": 123,
+      "parameters": 3305285,
+      "accuracy": 0.7118644068,
+      "balanced_accuracy": 0.6491428571,
+      "macro_f1": 0.6510922267,
+      "group_weighted_f1": 0.6394925654,
+      "brain_accuracy": 0.78,
+      "breast_accuracy": 0.5684210526,
+      "modality_accuracy": 0.9966101695,
+      "original_nll": 0.6175723672,
+      "calibrated_nll": 0.6158275604
+    },
+    {
+      "model": "harmonic_spatial",
+      "seed": 123,
+      "parameters": 235061,
+      "accuracy": 0.6881355932,
+      "balanced_accuracy": 0.6687619048,
+      "macro_f1": 0.6671857151,
+      "group_weighted_f1": 0.660494041,
+      "brain_accuracy": 0.71,
+      "breast_accuracy": 0.6421052632,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.6608636975,
+      "calibrated_nll": 0.6542794108
+    },
+    {
+      "model": "matched_spatial",
+      "seed": 123,
+      "parameters": 236261,
+      "accuracy": 0.6813559322,
+      "balanced_accuracy": 0.6339047619,
+      "macro_f1": 0.6284849645,
+      "group_weighted_f1": 0.6200261156,
+      "brain_accuracy": 0.73,
+      "breast_accuracy": 0.5789473684,
+      "modality_accuracy": 0.9966101695,
+      "original_nll": 0.6807240844,
+      "calibrated_nll": 0.6725022197
+    },
+    {
+      "model": "original_trig",
+      "seed": 123,
+      "parameters": 1973157,
+      "accuracy": 0.7084745763,
+      "balanced_accuracy": 0.6201904762,
+      "macro_f1": 0.6217262295,
+      "group_weighted_f1": 0.615582759,
+      "brain_accuracy": 0.81,
+      "breast_accuracy": 0.4947368421,
+      "modality_accuracy": 0.9966101695,
+      "original_nll": 0.6847476959,
+      "calibrated_nll": 0.667214334
+    },
+    {
+      "model": "resnet50",
+      "seed": 123,
+      "parameters": 23850629,
+      "accuracy": 0.8915254237,
+      "balanced_accuracy": 0.854952381,
+      "macro_f1": 0.8538701035,
+      "group_weighted_f1": 0.8472443175,
+      "brain_accuracy": 0.935,
+      "breast_accuracy": 0.8,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.3479516506,
+      "calibrated_nll": 0.3446407914
+    },
+    {
+      "model": "baseline",
+      "seed": 2026,
+      "parameters": 3305285,
+      "accuracy": 0.7118644068,
+      "balanced_accuracy": 0.6474285714,
+      "macro_f1": 0.6460250627,
+      "group_weighted_f1": 0.6407321055,
+      "brain_accuracy": 0.79,
+      "breast_accuracy": 0.5473684211,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.7140372396,
+      "calibrated_nll": 0.6559572816
+    },
+    {
+      "model": "harmonic_spatial",
+      "seed": 2026,
+      "parameters": 235061,
+      "accuracy": 0.7457627119,
+      "balanced_accuracy": 0.7111428571,
+      "macro_f1": 0.7134446655,
+      "group_weighted_f1": 0.7079240652,
+      "brain_accuracy": 0.785,
+      "breast_accuracy": 0.6631578947,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.6109597087,
+      "calibrated_nll": 0.5888787508
+    },
+    {
+      "model": "matched_spatial",
+      "seed": 2026,
+      "parameters": 236261,
+      "accuracy": 0.6677966102,
+      "balanced_accuracy": 0.586952381,
+      "macro_f1": 0.5850117819,
+      "group_weighted_f1": 0.5803566624,
+      "brain_accuracy": 0.765,
+      "breast_accuracy": 0.4631578947,
+      "modality_accuracy": 0.993220339,
+      "original_nll": 0.6884148717,
+      "calibrated_nll": 0.6808256507
+    },
+    {
+      "model": "original_trig",
+      "seed": 2026,
+      "parameters": 1973157,
+      "accuracy": 0.6440677966,
+      "balanced_accuracy": 0.5223809524,
+      "macro_f1": 0.5157517387,
+      "group_weighted_f1": 0.5107116189,
+      "brain_accuracy": 0.775,
+      "breast_accuracy": 0.3684210526,
+      "modality_accuracy": 0.9966101695,
+      "original_nll": 0.7430195212,
+      "calibrated_nll": 0.6692136526
+    },
+    {
+      "model": "resnet50",
+      "seed": 2026,
+      "parameters": 23850629,
+      "accuracy": 0.8610169492,
+      "balanced_accuracy": 0.7968571429,
+      "macro_f1": 0.7983704794,
+      "group_weighted_f1": 0.7987602472,
+      "brain_accuracy": 0.935,
+      "breast_accuracy": 0.7052631579,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.3781586587,
+      "calibrated_nll": 0.3681113124
+    }
+  ],
+  "selected_checkpoint_results": [
+    {
+      "model": "baseline",
+      "seed": 42,
+      "parameters": 3305285,
+      "accuracy": 0.7186440678,
+      "balanced_accuracy": 0.6643809524,
+      "macro_f1": 0.6667283651,
+      "group_weighted_f1": 0.6686078894,
+      "brain_accuracy": 0.78,
+      "breast_accuracy": 0.5894736842,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.7096253037,
+      "calibrated_nll": 0.6151424646
+    },
+    {
+      "model": "matched_spatial",
+      "seed": 42,
+      "parameters": 236261,
+      "accuracy": 0.6949152542,
+      "balanced_accuracy": 0.6307619048,
+      "macro_f1": 0.6125449298,
+      "group_weighted_f1": 0.6015783247,
+      "brain_accuracy": 0.765,
+      "breast_accuracy": 0.5473684211,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.6533805132,
+      "calibrated_nll": 0.6425972581
+    },
+    {
+      "model": "original_trig",
+      "seed": 123,
+      "parameters": 1973157,
+      "accuracy": 0.7084745763,
+      "balanced_accuracy": 0.6201904762,
+      "macro_f1": 0.6217262295,
+      "group_weighted_f1": 0.615582759,
+      "brain_accuracy": 0.81,
+      "breast_accuracy": 0.4947368421,
+      "modality_accuracy": 0.9966101695,
+      "original_nll": 0.6847476959,
+      "calibrated_nll": 0.667214334
+    },
+    {
+      "model": "harmonic_spatial",
+      "seed": 2026,
+      "parameters": 235061,
+      "accuracy": 0.7457627119,
+      "balanced_accuracy": 0.7111428571,
+      "macro_f1": 0.7134446655,
+      "group_weighted_f1": 0.7079240652,
+      "brain_accuracy": 0.785,
+      "breast_accuracy": 0.6631578947,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.6109597087,
+      "calibrated_nll": 0.5888787508
+    },
+    {
+      "model": "resnet50",
+      "seed": 2026,
+      "parameters": 23850629,
+      "accuracy": 0.8610169492,
+      "balanced_accuracy": 0.7968571429,
+      "macro_f1": 0.7983704794,
+      "group_weighted_f1": 0.7987602472,
+      "brain_accuracy": 0.935,
+      "breast_accuracy": 0.7052631579,
+      "modality_accuracy": 1.0,
+      "original_nll": 0.3781586587,
+      "calibrated_nll": 0.3681113124
+    }
+  ],
+  "class_level_results": [
+    {
+      "model": "baseline",
+      "label": "Benign",
+      "precision": 0.4671957672,
+      "recall": 0.5904761905,
+      "f1": 0.5178102417
+    },
+    {
+      "model": "baseline",
+      "label": "Malignant",
+      "precision": 0.725701459,
+      "recall": 0.6777777778,
+      "f1": 0.6985645933
+    },
+    {
+      "model": "baseline",
+      "label": "No Tumor",
+      "precision": 0.796907558,
+      "recall": 0.7666666667,
+      "f1": 0.7789010989
+    },
+    {
+      "model": "baseline",
+      "label": "Normal",
+      "precision": 0.575708061,
+      "recall": 0.4333333333,
+      "f1": 0.4901220743
+    },
+    {
+      "model": "baseline",
+      "label": "Tumor",
+      "precision": 0.7801583163,
+      "recall": 0.8,
+      "f1": 0.7876780825
+    },
+    {
+      "model": "harmonic_spatial",
+      "label": "Benign",
+      "precision": 0.5423499304,
+      "recall": 0.6666666667,
+      "f1": 0.5970743682
+    },
+    {
+      "model": "harmonic_spatial",
+      "label": "Malignant",
+      "precision": 0.6758175972,
+      "recall": 0.7666666667,
+      "f1": 0.7140412693
+    },
+    {
+      "model": "harmonic_spatial",
+      "label": "No Tumor",
+      "precision": 0.8094063959,
+      "recall": 0.7,
+      "f1": 0.7455300128
+    },
+    {
+      "model": "harmonic_spatial",
+      "label": "Normal",
+      "precision": 0.7555555556,
+      "recall": 0.4222222222,
+      "f1": 0.5000501253
+    },
+    {
+      "model": "harmonic_spatial",
+      "label": "Tumor",
+      "precision": 0.742560039,
+      "recall": 0.8333333333,
+      "f1": 0.782297255
+    },
+    {
+      "model": "matched_spatial",
+      "label": "Benign",
+      "precision": 0.4505590496,
+      "recall": 0.5904761905,
+      "f1": 0.5083358362
+    },
+    {
+      "model": "matched_spatial",
+      "label": "Malignant",
+      "precision": 0.6149470899,
+      "recall": 0.7,
+      "f1": 0.6509528785
+    },
+    {
+      "model": "matched_spatial",
+      "label": "No Tumor",
+      "precision": 0.7716999586,
+      "recall": 0.72,
+      "f1": 0.7442488981
+    },
+    {
+      "model": "matched_spatial",
+      "label": "Normal",
+      "precision": 0.5968253968,
+      "recall": 0.2888888889,
+      "f1": 0.3796882856
+    },
+    {
+      "model": "matched_spatial",
+      "label": "Tumor",
+      "precision": 0.736465849,
+      "recall": 0.7866666667,
+      "f1": 0.7601768953
+    },
+    {
+      "model": "original_trig",
+      "label": "Benign",
+      "precision": 0.4382724052,
+      "recall": 0.6285714286,
+      "f1": 0.5119356511
+    },
+    {
+      "model": "original_trig",
+      "label": "Malignant",
+      "precision": 0.662464986,
+      "recall": 0.4888888889,
+      "f1": 0.5215706292
+    },
+    {
+      "model": "original_trig",
+      "label": "No Tumor",
+      "precision": 0.7754707528,
+      "recall": 0.7833333333,
+      "f1": 0.7786581496
+    },
+    {
+      "model": "original_trig",
+      "label": "Normal",
+      "precision": 0.3634920635,
+      "recall": 0.2,
+      "f1": 0.2135536398
+    },
+    {
+      "model": "original_trig",
+      "label": "Tumor",
+      "precision": 0.7856324336,
+      "recall": 0.7833333333,
+      "f1": 0.7837165321
+    },
+    {
+      "model": "resnet50",
+      "label": "Benign",
+      "precision": 0.7197657538,
+      "recall": 0.7714285714,
+      "f1": 0.7397209026
+    },
+    {
+      "model": "resnet50",
+      "label": "Malignant",
+      "precision": 0.7507352941,
+      "recall": 0.8,
+      "f1": 0.7740591398
+    },
+    {
+      "model": "resnet50",
+      "label": "No Tumor",
+      "precision": 0.9138424004,
+      "recall": 0.9166666667,
+      "f1": 0.9149891258
+    },
+    {
+      "model": "resnet50",
+      "label": "Normal",
+      "precision": 0.8006535948,
+      "recall": 0.6444444444,
+      "f1": 0.6954335017
+    },
+    {
+      "model": "resnet50",
+      "label": "Tumor",
+      "precision": 0.9171706542,
+      "recall": 0.9133333333,
+      "f1": 0.9149719383
+    }
+  ],
+  "confidence_intervals": [
+    {
+      "model": "baseline",
+      "metric": "macro_f1",
+      "estimate": 0.6546152181,
+      "ci_lower": 0.5960223018,
+      "ci_upper": 0.7102189294
+    },
+    {
+      "model": "baseline",
+      "metric": "group_weighted_f1",
+      "estimate": 0.6496108534,
+      "ci_lower": 0.5913568556,
+      "ci_upper": 0.7044604158
+    },
+    {
+      "model": "resnet50",
+      "metric": "macro_f1",
+      "estimate": 0.8078349216,
+      "ci_lower": 0.7562783089,
+      "ci_upper": 0.8518298463
+    },
+    {
+      "model": "resnet50",
+      "metric": "group_weighted_f1",
+      "estimate": 0.8031570592,
+      "ci_lower": 0.7531691914,
+      "ci_upper": 0.8482184692
+    },
+    {
+      "model": "original_trig",
+      "metric": "macro_f1",
+      "estimate": 0.5618869204,
+      "ci_lower": 0.511963326,
+      "ci_upper": 0.6066443914
+    },
+    {
+      "model": "original_trig",
+      "metric": "group_weighted_f1",
+      "estimate": 0.5578391287,
+      "ci_lower": 0.5087430998,
+      "ci_upper": 0.6025096718
+    },
+    {
+      "model": "harmonic_spatial",
+      "metric": "macro_f1",
+      "estimate": 0.6677986061,
+      "ci_lower": 0.6166488884,
+      "ci_upper": 0.7167458384
+    },
+    {
+      "model": "harmonic_spatial",
+      "metric": "group_weighted_f1",
+      "estimate": 0.664933964,
+      "ci_lower": 0.6146906773,
+      "ci_upper": 0.7150076841
+    },
+    {
+      "model": "matched_spatial",
+      "metric": "macro_f1",
+      "estimate": 0.6086805587,
+      "ci_lower": 0.5524380043,
+      "ci_upper": 0.6625262503
+    },
+    {
+      "model": "matched_spatial",
+      "metric": "group_weighted_f1",
+      "estimate": 0.6006537009,
+      "ci_lower": 0.5485944694,
+      "ci_upper": 0.6512465974
+    }
+  ],
+  "paired_comparisons": [
+    {
+      "reference": "original_trig",
+      "metric": "macro_f1",
+      "difference": 0.1059116857,
+      "ci_lower": 0.0551365565,
+      "ci_upper": 0.1632007522
+    },
+    {
+      "reference": "original_trig",
+      "metric": "group_weighted_f1",
+      "difference": 0.1070948353,
+      "ci_lower": 0.055007691,
+      "ci_upper": 0.1647190369
+    },
+    {
+      "reference": "matched_spatial",
+      "metric": "macro_f1",
+      "difference": 0.0591180474,
+      "ci_lower": 0.019621275,
+      "ci_upper": 0.0986250263
+    },
+    {
+      "reference": "matched_spatial",
+      "metric": "group_weighted_f1",
+      "difference": 0.0642802631,
+      "ci_lower": 0.0286567974,
+      "ci_upper": 0.101570327
+    },
+    {
+      "reference": "baseline",
+      "metric": "macro_f1",
+      "difference": 0.013183388,
+      "ci_lower": -0.0404479381,
+      "ci_upper": 0.0663192523
+    },
+    {
+      "reference": "baseline",
+      "metric": "group_weighted_f1",
+      "difference": 0.0153231106,
+      "ci_lower": -0.0392588039,
+      "ci_upper": 0.0689181861
+    },
+    {
+      "reference": "resnet50",
+      "metric": "macro_f1",
+      "difference": -0.1400363155,
+      "ci_lower": -0.1932546703,
+      "ci_upper": -0.0863496925
+    },
+    {
+      "reference": "resnet50",
+      "metric": "group_weighted_f1",
+      "difference": -0.1382230951,
+      "ci_lower": -0.1923631192,
+      "ci_upper": -0.0849477274
+    }
+  ],
+  "calibration_results": [
+    {
+      "model": "baseline",
+      "stage": "calibrated",
+      "nll": 0.6289757689,
+      "brier_score": 0.3797268213,
+      "ece": 0.0588062651
+    },
+    {
+      "model": "baseline",
+      "stage": "original",
+      "nll": 0.6804116368,
+      "brier_score": 0.3926741658,
+      "ece": 0.0922302079
+    },
+    {
+      "model": "harmonic_spatial",
+      "stage": "calibrated",
+      "nll": 0.640605549,
+      "brier_score": 0.3979683941,
+      "ece": 0.0835032253
+    },
+    {
+      "model": "harmonic_spatial",
+      "stage": "original",
+      "nll": 0.6520912846,
+      "brier_score": 0.4016417691,
+      "ece": 0.0868211139
+    },
+    {
+      "model": "matched_spatial",
+      "stage": "calibrated",
+      "nll": 0.6653083762,
+      "brier_score": 0.4118506866,
+      "ece": 0.0745285878
+    },
+    {
+      "model": "matched_spatial",
+      "stage": "original",
+      "nll": 0.6741731564,
+      "brier_score": 0.4145564158,
+      "ece": 0.0881004959
+    },
+    {
+      "model": "original_trig",
+      "stage": "calibrated",
+      "nll": 0.6684532364,
+      "brier_score": 0.4046503701,
+      "ece": 0.073477386
+    },
+    {
+      "model": "original_trig",
+      "stage": "original",
+      "nll": 0.7401832541,
+      "brier_score": 0.4247490748,
+      "ece": 0.118134916
+    },
+    {
+      "model": "resnet50",
+      "stage": "calibrated",
+      "nll": 0.3815060357,
+      "brier_score": 0.211408862,
+      "ece": 0.0509250524
+    },
+    {
+      "model": "resnet50",
+      "stage": "original",
+      "nll": 0.391696771,
+      "brier_score": 0.2078248843,
+      "ece": 0.0304181954
+    }
+  ],
+  "deployment": {
+    "class_order": [
+      "No Tumor",
+      "Tumor",
+      "Benign",
+      "Malignant",
+      "Normal"
+    ],
+    "input_shape": [
+      128,
+      128,
+      3
+    ],
+    "input_dtype": "float32",
+    "color_order": "RGB",
+    "input_range": [
+      0.0,
+      1.0
+    ],
+    "manifest_sha256": "2a7b1bf18acca18056aa59c76232ce09876c71514bc8c0352e8f9fb548d2c150",
+    "tensorflow_version": "2.21.0",
+    "models": [
+      {
+        "model": "baseline",
+        "seed": 42,
+        "parameters": 3305285,
+        "fixed_filter_values": 0,
+        "temperature": 1.612384067461496,
+        "filename": "baseline.keras",
+        "size_bytes": 13258033,
+        "source_checkpoint_sha256": "360be143dd35c93e66b461344af626fdeb4230da76ee29c675edbecb7c3907d2",
+        "deployment_sha256": "c9064edd44b324894869b9688ddcc5cf66625e260199b6721c99c514fd77c613"
+      },
+      {
+        "model": "harmonic_spatial",
+        "seed": 2026,
+        "parameters": 235061,
+        "fixed_filter_values": 1200,
+        "temperature": 1.179848212919416,
+        "filename": "harmonic_spatial.keras",
+        "size_bytes": 1019830,
+        "source_checkpoint_sha256": "97a01f96a659ddcf91771a20b7eb656e66931782f5d2fc16abac2c82fac43ec8",
+        "deployment_sha256": "57e50e3b775bbd4f5f3f394daf519df4653b4438b2596885d67d6180e8dbcb61"
+      },
+      {
+        "model": "matched_spatial",
+        "seed": 42,
+        "parameters": 236261,
+        "fixed_filter_values": 0,
+        "temperature": 1.0671702469391389,
+        "filename": "matched_spatial.keras",
+        "size_bytes": 1025695,
+        "source_checkpoint_sha256": "1afbb7464609f941f250d9f7a34b11f8f8e5b0cc2f6ba611a6510e3c23683686",
+        "deployment_sha256": "c896513877f26b58835490d157631865730e5f8e1db0435d0eb0efbecf35b013"
+      },
+      {
+        "model": "original_trig",
+        "seed": 123,
+        "parameters": 1973157,
+        "fixed_filter_values": 432,
+        "temperature": 1.660122753912112,
+        "filename": "original_trig.keras",
+        "size_bytes": 7925772,
+        "source_checkpoint_sha256": "b430607541196e59e69182c7816fcfe46ec69f09fef5e270079964c829aefa06",
+        "deployment_sha256": "b5f69c7f0d66780b7c20a55f8da932062ff33362d3c865d37842b20968ce5b45"
+      },
+      {
+        "model": "resnet50",
+        "seed": 2026,
+        "parameters": 23850629,
+        "fixed_filter_values": 0,
+        "temperature": 1.4613249746136918,
+        "filename": "resnet50.keras",
+        "size_bytes": 96056373,
+        "source_checkpoint_sha256": "9fbcbfd5e4ad8a1dcc0a3c26a8c1c20892de2f2fe2a9bff8eba4d602fe4e12b5",
+        "deployment_sha256": "e9acb35364e60bccc47ac0675737e9da14653b0bb50e3b1e9ab61953fdcc2c8e"
+      }
+    ]
+  },
+  "benchmark_environment": {
+    "platform": "Linux-6.18.67+-x86_64-with-glibc2.39",
+    "architecture": "x86_64",
+    "logical_cpus": 4,
+    "tensorflow_version": "2.21.0",
+    "intra_op_threads": 0,
+    "inter_op_threads": 0,
+    "cpu_model": "AMD EPYC 7B12"
+  },
+  "inference_benchmarks": [
+    {
+      "model": "baseline",
+      "seed": 42,
+      "batch_size": 1,
+      "repeats": 100,
+      "mean_ms": 5.29527432,
+      "median_ms": 5.16201,
+      "p95_ms": 6.39423305,
+      "images_per_second": 188.8476289553,
+      "model_size_mib": 12.6438455582
+    },
+    {
+      "model": "baseline",
+      "seed": 42,
+      "batch_size": 32,
+      "repeats": 20,
+      "mean_ms": 85.44332605,
+      "median_ms": 85.230011,
+      "p95_ms": 87.47155405,
+      "images_per_second": 374.5172558156,
+      "model_size_mib": 12.6438455582
+    },
+    {
+      "model": "harmonic_spatial",
+      "seed": 2026,
+      "batch_size": 1,
+      "repeats": 100,
+      "mean_ms": 9.02105662,
+      "median_ms": 8.901025,
+      "p95_ms": 10.1508025,
+      "images_per_second": 110.8517596246,
+      "model_size_mib": 0.9725856781
+    },
+    {
+      "model": "harmonic_spatial",
+      "seed": 2026,
+      "batch_size": 32,
+      "repeats": 20,
+      "mean_ms": 239.00976485,
+      "median_ms": 239.9054475,
+      "p95_ms": 244.5270605,
+      "images_per_second": 133.8857432042,
+      "model_size_mib": 0.9725856781
+    },
+    {
+      "model": "matched_spatial",
+      "seed": 42,
+      "batch_size": 1,
+      "repeats": 100,
+      "mean_ms": 8.94848342,
+      "median_ms": 8.8140845,
+      "p95_ms": 9.9936815,
+      "images_per_second": 111.7507797763,
+      "model_size_mib": 0.978178978
+    },
+    {
+      "model": "matched_spatial",
+      "seed": 42,
+      "batch_size": 32,
+      "repeats": 20,
+      "mean_ms": 239.66836065,
+      "median_ms": 239.983128,
+      "p95_ms": 251.07083895,
+      "images_per_second": 133.5178323631,
+      "model_size_mib": 0.978178978
+    },
+    {
+      "model": "original_trig",
+      "seed": 123,
+      "batch_size": 1,
+      "repeats": 100,
+      "mean_ms": 2.80236629,
+      "median_ms": 2.787,
+      "p95_ms": 3.381345,
+      "images_per_second": 356.8412892948,
+      "model_size_mib": 7.5586051941
+    },
+    {
+      "model": "original_trig",
+      "seed": 123,
+      "batch_size": 32,
+      "repeats": 20,
+      "mean_ms": 32.9688144,
+      "median_ms": 31.188583,
+      "p95_ms": 39.0785105,
+      "images_per_second": 970.6142177803,
+      "model_size_mib": 7.5586051941
+    },
+    {
+      "model": "resnet50",
+      "seed": 2026,
+      "batch_size": 1,
+      "repeats": 100,
+      "mean_ms": 35.2273065,
+      "median_ms": 35.637438,
+      "p95_ms": 39.7329765,
+      "images_per_second": 28.3870695592,
+      "model_size_mib": 91.6064958572
+    },
+    {
+      "model": "resnet50",
+      "seed": 2026,
+      "batch_size": 32,
+      "repeats": 20,
+      "mean_ms": 578.48477435,
+      "median_ms": 577.219955,
+      "p95_ms": 592.212229,
+      "images_per_second": 55.3169269424,
+      "model_size_mib": 91.6064958572
+    }
+  ],
+  "localization": {
+    "evaluated_images": 164,
+    "evaluations_completed": 820,
+    "target_class": "reference_class",
+    "heatmap_threshold": 0.5,
+    "summary": [
+      {
+        "model": "baseline",
+        "images": 164,
+        "zero_heatmaps": 0,
+        "activation_inside": 0.0836238948,
+        "excess_activation": -0.0052510999,
+        "peak_hit": 0.1646341463,
+        "iou_at_05": 0.0458591097
+      },
+      {
+        "model": "resnet50",
+        "images": 164,
+        "zero_heatmaps": 0,
+        "activation_inside": 0.1222286949,
+        "excess_activation": 0.0333537002,
+        "peak_hit": 0.3186470879,
+        "iou_at_05": 0.1419178895
+      },
+      {
+        "model": "original_trig",
+        "images": 164,
+        "zero_heatmaps": 0,
+        "activation_inside": 0.0802517906,
+        "excess_activation": -0.0086232041,
+        "peak_hit": 0.1036585366,
+        "iou_at_05": 0.0019166789
+      },
+      {
+        "model": "harmonic_spatial",
+        "images": 164,
+        "zero_heatmaps": 1,
+        "activation_inside": 0.0883249027,
+        "excess_activation": -0.000550092,
+        "peak_hit": 0.1036585366,
+        "iou_at_05": 0.0355792021
+      },
+      {
+        "model": "matched_spatial",
+        "images": 164,
+        "zero_heatmaps": 22,
+        "activation_inside": 0.0640273144,
+        "excess_activation": -0.0248476803,
+        "peak_hit": 0.0670731707,
+        "iou_at_05": 0.0319013095
+      }
+    ],
+    "class_results": [
+      {
+        "model": "baseline",
+        "label": "Benign",
+        "activation_inside": 0.1300649191,
+        "excess_activation": 0.000249023,
+        "peak_hit": 0.4696969697,
+        "iou_at_05": 0.0938487147
+      },
+      {
+        "model": "baseline",
+        "label": "Malignant",
+        "activation_inside": 0.1823581076,
+        "excess_activation": 0.0383213072,
+        "peak_hit": 0.3333333333,
+        "iou_at_05": 0.134339538
+      },
+      {
+        "model": "baseline",
+        "label": "Tumor",
+        "activation_inside": 0.0342510903,
+        "excess_activation": -0.0173409492,
+        "peak_hit": 0.0111111111,
+        "iou_at_05": 0.0032958033
+      },
+      {
+        "model": "harmonic_spatial",
+        "label": "Benign",
+        "activation_inside": 0.0932813731,
+        "excess_activation": -0.0365345229,
+        "peak_hit": 0.1212121212,
+        "iou_at_05": 0.0106858926
+      },
+      {
+        "model": "harmonic_spatial",
+        "label": "Malignant",
+        "activation_inside": 0.174069838,
+        "excess_activation": 0.0300330376,
+        "peak_hit": 0.2,
+        "iou_at_05": 0.070892002
+      },
+      {
+        "model": "harmonic_spatial",
+        "label": "Tumor",
+        "activation_inside": 0.0509912084,
+        "excess_activation": -0.000600831,
+        "peak_hit": 0.0666666667,
+        "iou_at_05": 0.0324697907
+      },
+      {
+        "model": "matched_spatial",
+        "label": "Benign",
+        "activation_inside": 0.1251587752,
+        "excess_activation": -0.0046571209,
+        "peak_hit": 0.1818181818,
+        "iou_at_05": 0.0807217338
+      },
+      {
+        "model": "matched_spatial",
+        "label": "Malignant",
+        "activation_inside": 0.017671877,
+        "excess_activation": -0.1263649234,
+        "peak_hit": 0.0333333333,
+        "iou_at_05": 0.0048106664
+      },
+      {
+        "model": "matched_spatial",
+        "label": "Tumor",
+        "activation_inside": 0.0487061671,
+        "excess_activation": -0.0028858723,
+        "peak_hit": 0.0333333333,
+        "iou_at_05": 0.023150462
+      },
+      {
+        "model": "original_trig",
+        "label": "Benign",
+        "activation_inside": 0.1708059908,
+        "excess_activation": 0.0409900947,
+        "peak_hit": 0.4090909091,
+        "iou_at_05": 0.0072600659
+      },
+      {
+        "model": "original_trig",
+        "label": "Malignant",
+        "activation_inside": 0.1113445622,
+        "excess_activation": -0.0326922382,
+        "peak_hit": 0.0333333333,
+        "iou_at_05": 0.0003470178
+      },
+      {
+        "model": "original_trig",
+        "label": "Tumor",
+        "activation_inside": 0.0333822047,
+        "excess_activation": -0.0182098348,
+        "peak_hit": 0.0111111111,
+        "iou_at_05": 0.0006372791
+      },
+      {
+        "model": "resnet50",
+        "label": "Benign",
+        "activation_inside": 0.1616852683,
+        "excess_activation": 0.0318693722,
+        "peak_hit": 0.2306830056,
+        "iou_at_05": 0.1685846322
+      },
+      {
+        "model": "resnet50",
+        "label": "Malignant",
+        "activation_inside": 0.1898024098,
+        "excess_activation": 0.0457656094,
+        "peak_hit": 0.5124637681,
+        "iou_at_05": 0.237934247
+      },
+      {
+        "model": "resnet50",
+        "label": "Tumor",
+        "activation_inside": 0.0802812425,
+        "excess_activation": 0.028689203,
+        "peak_hit": 0.2919074466,
+        "iou_at_05": 0.0941868738
+      }
+    ]
+  },
+  "limitations": [
+    "Internal holdout, not external or clinical validation.",
+    "Similarity groups are not verified patient identities.",
+    "Undetected related images may remain.",
+    "Seed 42 was used for architecture development.",
+    "Training is not fully deterministic.",
+    "Bootstrap intervals are conditional on fixed checkpoints.",
+    "Benchmark timings exclude application overhead.",
+    "Grad-CAM is not tumor segmentation.",
+    "Calibration does not establish individual disease risk.",
+    "Not intended for clinical diagnosis."
+  ]
+}

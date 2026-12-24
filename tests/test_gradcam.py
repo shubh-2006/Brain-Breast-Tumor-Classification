@@ -6,6 +6,7 @@ import tensorflow as tf
 from backend.utils.gradcam import (
     find_last_conv_layer,
     get_gradcam_heatmap,
+    generate_gradcam,
     overlay_gradcam
 )
 
@@ -301,3 +302,52 @@ def test_overlay_resolution_limit():
 
     assert overlay.shape == (1024, 512, 3)
     assert overlay.dtype == np.uint8
+
+
+def test_frozen_nested_backbone(input_tensor):
+
+    backbone_inputs = tf.keras.Input(shape=(8, 8, 3))
+    conv = tf.keras.layers.Conv2D(
+        2, 1, activation="relu", use_bias=False,
+        name="conv5_block3_out"
+    )
+    backbone = tf.keras.Model(
+        backbone_inputs,
+        conv(backbone_inputs),
+        name="resnet50"
+    )
+    backbone.trainable = False
+
+    inputs = tf.keras.Input(shape=(8, 8, 3))
+    x = tf.keras.layers.Activation(
+        "linear",
+        name="imagenet_preprocessing"
+    )(inputs)
+    x = backbone(x, training=False)
+    x = tf.keras.layers.GlobalAveragePooling2D()(x)
+    classifier = tf.keras.layers.Dense(
+        2, activation="softmax", use_bias=False
+    )
+    model = tf.keras.Model(inputs, classifier(x))
+
+    kernels = np.zeros((1, 1, 3, 2), dtype=np.float32)
+    kernels[0, 0, 0, 0] = 1.0
+    kernels[0, 0, 1, 1] = 1.0
+
+    conv.set_weights([kernels])
+    classifier.set_weights([np.eye(2, dtype=np.float32)])
+
+    heatmap, reconstructed, index = generate_gradcam(
+        model,
+        input_tensor
+    )
+
+    original = model(input_tensor, training=False).numpy()
+    np.testing.assert_allclose(reconstructed, original, atol=1e-6)
+
+    expected = np.zeros((8, 8), dtype=np.float32)
+    expected[:, :4] = 1.0
+
+    np.testing.assert_allclose(heatmap, expected, atol=1e-6)
+    assert index == 0
+    assert find_last_conv_layer(model) == "conv5_block3_out"

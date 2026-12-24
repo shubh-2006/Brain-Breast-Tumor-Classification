@@ -28,10 +28,15 @@ class PredictionResponse(BaseModel):
     score: float = Field(
         ge=0.0,
         le=1.0,
-        description="Uncalibrated model probability score."
+        description=(
+            "Temperature-calibrated model probability score. "
+            "Not an estimate of clinical diagnostic certainty."
+        )
     )
 
-    all_probs: dict[str, float]
+    all_probs: dict[str, float] = Field(
+        description="Temperature-calibrated scores for the five classes."
+    )
 
     inference_ms: float = Field(
         ge=0.0,
