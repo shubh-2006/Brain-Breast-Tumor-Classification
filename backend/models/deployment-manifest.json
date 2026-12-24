@@ -1,0 +1,79 @@
+{
+  "class_order": [
+    "No Tumor",
+    "Tumor",
+    "Benign",
+    "Malignant",
+    "Normal"
+  ],
+  "input_shape": [
+    128,
+    128,
+    3
+  ],
+  "input_dtype": "float32",
+  "color_order": "RGB",
+  "input_range": [
+    0.0,
+    1.0
+  ],
+  "manifest_sha256": "2a7b1bf18acca18056aa59c76232ce09876c71514bc8c0352e8f9fb548d2c150",
+  "tensorflow_version": "2.21.0",
+  "models": [
+    {
+      "model": "baseline",
+      "seed": 42,
+      "parameters": 3305285,
+      "fixed_filter_values": 0,
+      "temperature": 1.612384067461496,
+      "filename": "baseline.keras",
+      "size_bytes": 13258033,
+      "source_checkpoint_sha256": "360be143dd35c93e66b461344af626fdeb4230da76ee29c675edbecb7c3907d2",
+      "deployment_sha256": "c9064edd44b324894869b9688ddcc5cf66625e260199b6721c99c514fd77c613"
+    },
+    {
+      "model": "harmonic_spatial",
+      "seed": 2026,
+      "parameters": 235061,
+      "fixed_filter_values": 1200,
+      "temperature": 1.179848212919416,
+      "filename": "harmonic_spatial.keras",
+      "size_bytes": 1019830,
+      "source_checkpoint_sha256": "97a01f96a659ddcf91771a20b7eb656e66931782f5d2fc16abac2c82fac43ec8",
+      "deployment_sha256": "57e50e3b775bbd4f5f3f394daf519df4653b4438b2596885d67d6180e8dbcb61"
+    },
+    {
+      "model": "matched_spatial",
+      "seed": 42,
+      "parameters": 236261,
+      "fixed_filter_values": 0,
+      "temperature": 1.0671702469391389,
+      "filename": "matched_spatial.keras",
+      "size_bytes": 1025695,
+      "source_checkpoint_sha256": "1afbb7464609f941f250d9f7a34b11f8f8e5b0cc2f6ba611a6510e3c23683686",
+      "deployment_sha256": "c896513877f26b58835490d157631865730e5f8e1db0435d0eb0efbecf35b013"
+    },
+    {
+      "model": "original_trig",
+      "seed": 123,
+      "parameters": 1973157,
+      "fixed_filter_values": 432,
+      "temperature": 1.660122753912112,
+      "filename": "original_trig.keras",
+      "size_bytes": 7925772,
+      "source_checkpoint_sha256": "b430607541196e59e69182c7816fcfe46ec69f09fef5e270079964c829aefa06",
+      "deployment_sha256": "b5f69c7f0d66780b7c20a55f8da932062ff33362d3c865d37842b20968ce5b45"
+    },
+    {
+      "model": "resnet50",
+      "seed": 2026,
+      "parameters": 23850629,
+      "fixed_filter_values": 0,
+      "temperature": 1.4613249746136918,
+      "filename": "resnet50.keras",
+      "size_bytes": 96056373,
+      "source_checkpoint_sha256": "9fbcbfd5e4ad8a1dcc0a3c26a8c1c20892de2f2fe2a9bff8eba4d602fe4e12b5",
+      "deployment_sha256": "e9acb35364e60bccc47ac0675737e9da14653b0bb50e3b1e9ab61953fdcc2c8e"
+    }
+  ]
+}
