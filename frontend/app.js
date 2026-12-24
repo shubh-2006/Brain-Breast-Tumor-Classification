@@ -44,11 +44,15 @@ const ui = {
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const modelDescriptions = {
-    baseline: "Standard convolutional network with pooling layers.",
+    baseline: "Conventional convolutional network with pooling layers.",
 
-    resnet50: "Deep residual network with shortcut connections.",
+    harmonic_spatial: "Lightweight spatial CNN combining fixed harmonic filters with learned convolutional features.",
 
-    trig: "Fixed sine and cosine filters combined with trainable convolution."
+    matched_spatial: "Parameter-matched learned CNN used as the experimental control.",
+
+    original_trig: "Original architecture combining fixed sine and cosine filters with trainable convolution.",
+
+    resnet50: "Transfer-learning benchmark using a pretrained residual backbone."
 };
 
 let selectedFile = null;
@@ -590,7 +594,7 @@ function createComparisonCard(model) {
         "comparison-prediction"
     );
     const score = comparisonMetric(
-        "Model score",
+        "Calibrated score",
         "comparison-stat",
         "comparison-score"
     );

@@ -81,10 +81,10 @@
 
                     <select id="model-select" name="model_id">
                         <option value="baseline">Baseline CNN</option>
+                        <option value="harmonic_spatial" selected>Harmonic Spatial CNN</option>
+                        <option value="matched_spatial">Matched Spatial CNN</option>
+                        <option value="original_trig">Original Trigonometric CNN</option>
                         <option value="resnet50">ResNet50</option>
-                        <option value="trig" selected>
-                            Trigonometric CNN
-                        </option>
                     </select>
 
                     <p
@@ -203,8 +203,9 @@
                 </div>
 
                 <p class="interpretation-note">
-                    Grad-CAM shows features contributing to the
-                    prediction, not verified tumor boundaries.
+                    Grad-CAM shows features contributing to the prediction,
+                    not verified tumor boundaries. No visible highlight may
+                    indicate that no positive Grad-CAM activation was found.
                 </p>
 
             </section>
@@ -230,7 +231,7 @@
 
                     <article class="metric">
                         <span class="metric-label">
-                            Model score
+                            Calibrated score
                         </span>
                         <strong id="confidence-value">—</strong>
                     </article>
@@ -255,8 +256,8 @@
                     </div>
 
                     <p class="interpretation-note">
-                        Scores are uncalibrated model probabilities,
-                        not estimates of diagnostic certainty.
+                        Scores are temperature-calibrated model probabilities,
+                        not estimates of clinical diagnostic certainty.
                     </p>
                 </section>
 
@@ -295,7 +296,7 @@
 
                 <p class="interpretation-note">
                     Model agreement does not establish correctness.
-                    Scores are uncalibrated and inference times are
+                    Scores are temperature-calibrated and inference times are
                     individual measurements, not controlled benchmarks.
                 </p>
 

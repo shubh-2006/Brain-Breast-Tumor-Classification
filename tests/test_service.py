@@ -4,7 +4,11 @@ from unittest.mock import Mock, call
 import numpy as np
 import pytest
 
-from backend.config import IMG_SIZE
+from backend.config import (
+    CLASSES,
+    IMG_SIZE,
+    MODEL_REGISTRY
+)
 
 from backend.utils import service as service_module
 
@@ -34,7 +38,7 @@ def model_loader(monkeypatch, model):
 
     monkeypatch.setattr(
         service_module,
-        "load_model",
+        "load_evaluated_model",
         loader
     )
 
@@ -71,8 +75,10 @@ def test_no_models_loaded(service, model_loader):
 
 @pytest.mark.parametrize("model_id, model_name", [
     ("baseline", "Baseline CNN"),
-    ("resnet50", "ResNet50"),
-    ("trig", "Trigonometric CNN")
+    ("harmonic_spatial", "Harmonic Spatial CNN"),
+    ("matched_spatial", "Matched Spatial CNN"),
+    ("original_trig", "Original Trigonometric CNN"),
+    ("resnet50", "ResNet50")
 ])
 def test_prediction_response(
     service,
@@ -86,8 +92,17 @@ def test_prediction_response(
     assert result["model_id"] == model_id
     assert result["model_name"] == model_name
     assert result["prediction"] == "Malignant"
-    assert result["confidence"] == "65.00%"
-    assert result["score"] == pytest.approx(0.65)
+    raw = np.array([0.05, 0.10, 0.15, 0.65, 0.05])
+    temperature = MODEL_REGISTRY[model_id].temperature
+
+    expected = raw ** (1.0 / temperature)
+    expected /= expected.sum()
+
+    assert result["score"] == pytest.approx(expected[3])
+    assert result["confidence"] == f"{expected[3]:.2%}"
+    assert result["all_probs"] == pytest.approx(
+        dict(zip(CLASSES, expected))
+    )
     assert result["inference_ms"] >= 0
 
     assert sum(
@@ -105,13 +120,13 @@ def test_repeated_predictions_reuse_model(
     model,
     png_bytes
 ):
-    service.predict(png_bytes, "trig")
-    service.predict(png_bytes, "trig")
+    service.predict(png_bytes, "harmonic_spatial")
+    service.predict(png_bytes, "harmonic_spatial")
 
-    model_loader.assert_called_once_with("trig")
+    model_loader.assert_called_once_with("harmonic_spatial")
 
     assert model.call_count == 2
-    assert service.loaded_models() == ["trig"]
+    assert service.loaded_models() == ["harmonic_spatial"]
 
 
 def test_models_cached_separately(
@@ -130,12 +145,12 @@ def test_models_cached_separately(
     ]
 
     service.predict(png_bytes, "baseline")
-    service.predict(png_bytes, "trig")
+    service.predict(png_bytes, "harmonic_spatial")
     service.predict(png_bytes, "baseline")
 
     assert model_loader.call_args_list == [
         call("baseline"),
-        call("trig")
+        call("harmonic_spatial")
     ]
 
     assert baseline_model.call_count == 2
@@ -143,7 +158,7 @@ def test_models_cached_separately(
 
     assert set(service.loaded_models()) == {
         "baseline",
-        "trig"
+        "harmonic_spatial"
     }
 
 
@@ -157,9 +172,9 @@ def test_model_loading_failure(
 
     with pytest.raises(
         ModelUnavailableError,
-        match="Unable to load model: trig"
+        match="Unable to load model: harmonic_spatial"
     ) as exc_info:
-        service.predict(png_bytes, "trig")
+        service.predict(png_bytes, "harmonic_spatial")
 
     assert exc_info.value.__cause__ is error
     assert service.loaded_models() == []
@@ -177,13 +192,13 @@ def test_failed_load_can_be_retried(
     ]
 
     with pytest.raises(ModelUnavailableError):
-        service.predict(png_bytes, "trig")
+        service.predict(png_bytes, "harmonic_spatial")
 
-    result = service.predict(png_bytes, "trig")
+    result = service.predict(png_bytes, "harmonic_spatial")
 
     assert result["prediction"] == "Malignant"
     assert model_loader.call_count == 2
-    assert service.loaded_models() == ["trig"]
+    assert service.loaded_models() == ["harmonic_spatial"]
 
 
 def test_unknown_model_not_loaded(
@@ -199,7 +214,7 @@ def test_unknown_model_not_loaded(
 
 def test_invalid_image_not_loaded(service, model_loader):
     with pytest.raises(InvalidImageError):
-        service.predict(b"invalid image", "trig")
+        service.predict(b"invalid image", "harmonic_spatial")
 
     model_loader.assert_not_called()
 
@@ -211,11 +226,11 @@ def test_gradcam_reuses_cached_model(
     heatmap_generator,
     png_bytes
 ):
-    service.predict(png_bytes, "trig")
+    service.predict(png_bytes, "harmonic_spatial")
 
-    overlay = service.gradcam(png_bytes, "trig")
+    overlay = service.gradcam(png_bytes, "harmonic_spatial")
 
-    model_loader.assert_called_once_with("trig")
+    model_loader.assert_called_once_with("harmonic_spatial")
     heatmap_generator.assert_called_once()
 
     args, kwargs = heatmap_generator.call_args
@@ -240,12 +255,28 @@ def test_gradcam_forwards_target_class(
 ):
     service.gradcam(
         png_bytes,
-        "trig",
+        "harmonic_spatial",
         pred_index=1
     )
 
-    model_loader.assert_called_once_with("trig")
+    model_loader.assert_called_once_with("harmonic_spatial")
 
     assert heatmap_generator.call_args.kwargs[
         "pred_index"
     ] == 1
+
+
+def test_service_uses_rgb_input(service, model, png_bytes):
+
+    service.predict(png_bytes, "resnet50")
+
+    tensor = model.call_args.args[0]
+
+    assert tensor.shape == (1, IMG_SIZE, IMG_SIZE, 3)
+    assert tensor.dtype == np.float32
+
+    np.testing.assert_allclose(
+        tensor[0, 0, 0],
+        np.array([200, 100, 50]) / 255.0,
+        atol=1e-6
+    )

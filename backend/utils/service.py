@@ -3,11 +3,11 @@ from threading import RLock
 from time import perf_counter
 
 from backend.config import DEFAULT_MODEL, MODEL_REGISTRY
-from backend.models.loader import load_model
+from backend.models.loader import load_evaluated_model
 
 from backend.utils.preprocess import (
     decode_image,
-    prepare_input
+    prepare_evaluated_input
 )
 
 from backend.utils.predict import predict_image
@@ -41,7 +41,7 @@ class TumorDetectionService:
             if model_id not in self._models:
 
                 try:
-                    self._models[model_id] = load_model(model_id)
+                    self._models[model_id] = load_evaluated_model(model_id)
 
                 except Exception as exc:
                     raise ModelUnavailableError(
@@ -61,7 +61,7 @@ class TumorDetectionService:
 
         original_image = decode_image(uploaded_file)
 
-        img_array = prepare_input(
+        img_array = prepare_evaluated_input(
             original_image,
             model_id
         )
@@ -74,7 +74,8 @@ class TumorDetectionService:
 
             label, confidence, all_probs = predict_image(
                 model,
-                img_array
+                img_array,
+                temperature=MODEL_REGISTRY[model_id].temperature
             )
 
             elapsed_ms = (perf_counter() - start_time) * 1000
@@ -104,7 +105,7 @@ class TumorDetectionService:
 
         original_image = decode_image(uploaded_file)
 
-        img_array = prepare_input(
+        img_array = prepare_evaluated_input(
             original_image,
             model_id
         )

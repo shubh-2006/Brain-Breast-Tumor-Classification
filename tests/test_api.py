@@ -28,7 +28,7 @@ def mock_loader(monkeypatch, mock_model):
 
     monkeypatch.setattr(
         service_module,
-        "load_model",
+        "load_evaluated_model",
         loader
     )
 
@@ -108,7 +108,7 @@ def test_frontend(client):
 
 @pytest.mark.parametrize(
     "model_id",
-    ["baseline", "resnet50", "trig"]
+    list(MODEL_REGISTRY)
 )
 def test_prediction(client, png_bytes, mock_loader, model_id):
     response = upload(
@@ -126,8 +126,17 @@ def test_prediction(client, png_bytes, mock_loader, model_id):
     assert result["model_id"] == model_id
     assert result["model_name"] == MODEL_REGISTRY[model_id].title
     assert result["prediction"] == "Malignant"
-    assert result["score"] == pytest.approx(0.65)
-    assert result["confidence"] == "65.00%"
+    raw = np.array([0.05, 0.10, 0.15, 0.65, 0.05])
+    temperature = MODEL_REGISTRY[model_id].temperature
+
+    expected = raw ** (1.0 / temperature)
+    expected /= expected.sum()
+
+    assert result["score"] == pytest.approx(expected[3])
+    assert result["confidence"] == f"{expected[3]:.2%}"
+    assert result["all_probs"] == pytest.approx(
+        dict(zip(CLASSES, expected))
+    )
     assert result["inference_ms"] >= 0
 
     assert set(result["all_probs"]) == set(CLASSES)
@@ -150,7 +159,7 @@ def test_model_loading_status(client, png_bytes):
         client,
         "/predict",
         png_bytes,
-        "trig"
+        "harmonic_spatial"
     )
 
     assert response.status_code == 200
@@ -164,8 +173,10 @@ def test_model_loading_status(client, png_bytes):
 
     assert loaded == {
         "baseline": False,
-        "resnet50": False,
-        "trig": True
+        "harmonic_spatial": True,
+        "matched_spatial": False,
+        "original_trig": False,
+        "resnet50": False
     }
 
 
@@ -174,7 +185,7 @@ def test_gradcam(client, png_bytes, sample_image, mock_loader):
         client,
         "/predict",
         png_bytes,
-        "trig"
+        "harmonic_spatial"
     )
 
     assert prediction.status_code == 200
@@ -183,7 +194,7 @@ def test_gradcam(client, png_bytes, sample_image, mock_loader):
         client,
         "/gradcam",
         png_bytes,
-        "trig"
+        "harmonic_spatial"
     )
 
     assert response.status_code == 200
@@ -199,7 +210,7 @@ def test_gradcam(client, png_bytes, sample_image, mock_loader):
             np.asarray(sample_image.convert("RGB"))
         )
 
-    mock_loader.assert_called_once_with("trig")
+    mock_loader.assert_called_once_with("harmonic_spatial")
 
 
 def test_openapi_schema(client):
@@ -297,7 +308,7 @@ def test_upload_size_limit(
 def test_missing_file(client, mock_loader, endpoint):
     response = client.post(
         endpoint,
-        data={"model_id": "trig"}
+        data={"model_id": "harmonic_spatial"}
     )
 
     assert response.status_code == 422
@@ -351,3 +362,11 @@ def test_gradcam_encoding_failure(client, png_bytes, monkeypatch):
     assert response.json() == {
         "detail": "Unable to encode Grad-CAM image."
     }
+
+
+@pytest.mark.parametrize("endpoint", ["/predict", "/gradcam"])
+def test_legacy_model_id_not_exposed(client, png_bytes, mock_loader, endpoint):
+    response = upload(client, endpoint, png_bytes, "trig")
+
+    assert response.status_code == 400
+    mock_loader.assert_not_called()
