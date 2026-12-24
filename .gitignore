@@ -236,3 +236,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local demonstration images
+/frontend/examples/

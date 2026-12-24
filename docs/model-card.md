@@ -53,6 +53,11 @@ No dataset images, masks or per-image predictions are included here.
 - Similarity groups are not confirmed patient identities.
 - The model can make incorrect predictions even with high calibrated scores.
 - Grad-CAM is intended to explore a model's predictions, not to segment a tumor.
+- Unsupported or unrelated images can receive high
+  classification scores.
+- Public demo mode restricts inference to approved examples.
+  This is an input restriction, not an out-of-distribution
+  detection method.
 
 **These models are for learning and research only. Do not use them for medical diagnosis.**
 

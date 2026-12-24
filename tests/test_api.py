@@ -370,3 +370,43 @@ def test_legacy_model_id_not_exposed(client, png_bytes, mock_loader, endpoint):
 
     assert response.status_code == 400
     mock_loader.assert_not_called()
+
+@pytest.mark.parametrize("public_demo", [True, False])
+def test_demo_config(client, monkeypatch, public_demo):
+    monkeypatch.setattr(api, "PUBLIC_DEMO", public_demo)
+
+    response = client.get("/demo-config")
+
+    assert response.status_code == 200
+    assert response.json() == {"public_demo": public_demo}
+
+
+@pytest.mark.parametrize("endpoint", ["/predict", "/gradcam"])
+def test_public_demo_accepts_approved_image(
+    client, monkeypatch, png_bytes, endpoint
+):
+    from hashlib import sha256
+
+    monkeypatch.setattr(api, "PUBLIC_DEMO", True)
+    monkeypatch.setattr(
+        api,
+        "DEMO_HASHES",
+        frozenset({sha256(png_bytes).digest()})
+    )
+
+    response = upload(client, endpoint, png_bytes)
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("endpoint", ["/predict", "/gradcam"])
+def test_public_demo_rejects_unapproved_image(
+    client, monkeypatch, png_bytes, mock_loader, endpoint
+):
+    monkeypatch.setattr(api, "PUBLIC_DEMO", True)
+    monkeypatch.setattr(api, "DEMO_HASHES", frozenset())
+
+    response = upload(client, endpoint, png_bytes)
+
+    assert response.status_code == 403
+    mock_loader.assert_not_called()
