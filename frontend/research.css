@@ -79,3 +79,11 @@
  .forest-axis > :first-child,.forest-axis > :last-child { display:none; }
  .forest-value { font-size:11px; }
 }
+
+/* Allow full architecture names to wrap; keep numerical columns scrollable. */
+.research-table th:first-child,.research-table td:first-child { min-width: 160px; max-width: 240px; }
+.forest-name { overflow-wrap: anywhere; line-height: 1.4; }
+.research-panel details.research-help { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-top: 12px; }
+.research-help .help-definitions { display: grid; grid-template-columns: minmax(125px, .65fr) minmax(0, 2fr); gap: 7px 16px; align-items: baseline; }
+.research-help .help-definitions dt,.research-help .help-definitions dd { margin: 0; font-size: 12px; }
+@media(max-width:650px) { .research-help .help-definitions { grid-template-columns: 1fr; gap: 4px; } .research-help .help-definitions dt:not(:first-child) { margin-top: 7px; } }

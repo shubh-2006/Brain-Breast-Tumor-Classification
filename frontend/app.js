@@ -28,6 +28,7 @@ const ui = {
 
     resultModel: byId("result-model"),
     prediction: byId("prediction-label"),
+    predictionExplanation: byId("prediction-explanation"),
     confidence: byId("confidence-value"),
     latency: byId("latency-value"),
     probabilities: byId("probability-list"),
@@ -44,16 +45,28 @@ const ui = {
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const modelDescriptions = {
-    baseline: "Conventional convolutional network with pooling layers.",
+    baseline: "A conventional convolutional neural network (CNN), used as the comparison baseline.",
 
-    harmonic_spatial: "Lightweight spatial CNN combining fixed harmonic filters with learned convolutional features.",
+    harmonic_spatial: "Our compact CNN combines fixed mathematical pattern filters with filters learned during training.",
 
-    matched_spatial: "Parameter-matched learned CNN used as the experimental control.",
+    matched_spatial: "Almost the same design as the harmonic model, but both filter branches are learned. This helps test the contribution of the fixed filters.",
 
-    original_trig: "Original architecture combining fixed sine and cosine filters with trainable convolution.",
+    original_trig: "The starting design, using fixed sine and cosine filters followed by a learned convolution.",
 
-    resnet50: "Transfer-learning benchmark using a pretrained residual backbone."
+    resnet50: "An established image recognition network, pretrained on ImageNet and adapted to this task."
 };
+
+const labelExplanations = {
+    "No Tumor": "Brain MRI label: images labeled as having no brain tumor.",
+    "Tumor": "Brain MRI label: images labeled as containing a brain tumor.",
+    "Normal": "Breast ultrasound label: images labeled as normal breast tissue.",
+    "Benign": "Breast ultrasound label: a non-cancerous abnormality; not necessarily harmless.",
+    "Malignant": "Breast ultrasound label: a cancerous abnormality."
+};
+
+function labelExplanation(label) {
+    return labelExplanations[label] || "This label is the model's predicted category.";
+}
 
 let selectedFile = null;
 let imageUrl = null;
@@ -75,12 +88,12 @@ function updateControls() {
     ui.compare.disabled = unavailable || availableModels.length < 2;
 
     ui.analyze.textContent = busy === "single"
-        ? "Running inference..."
-        : "Run inference";
+        ? "Analyzing image…"
+        : "Analyze research image";
 
     ui.compare.textContent = busy === "comparison"
         ? "Comparing models..."
-        : "Compare models";
+        : "Compare all models";
 
     ui.input.disabled = Boolean(busy);
     ui.model.disabled = Boolean(busy);
@@ -108,8 +121,8 @@ function setApiStatus(online) {
         : "offline";
 
     ui.apiText.textContent = online
-        ? "API online"
-        : "API unavailable";
+        ? "Service online"
+        : "Service unavailable";
 
     updateControls();
 }
@@ -125,14 +138,16 @@ async function request(url, options = {}) {
     const response = await fetch(url, options);
 
     if (!response.ok) {
-        let message = `Request failed (${response.status}).`;
+        let message = response.status >= 500
+            ? "The analysis service could not complete the request. Please try again later."
+            : `The request was not accepted (HTTP ${response.status}).`;
 
         try {
             const error = await response.json();
 
-            if (typeof error.detail === "string") {
+            if (response.status < 500 && typeof error.detail === "string") {
                 message = error.detail;
-            } else if (Array.isArray(error.detail)) {
+            } else if (response.status < 500 && Array.isArray(error.detail)) {
                 message = error.detail
                     .map((item) => item.msg)
                     .filter(Boolean)
@@ -235,7 +250,7 @@ function clearHeatmap() {
     ui.gradcam.removeAttribute("src");
     ui.gradcam.hidden = true;
 
-    ui.gradcamPlaceholder.textContent = "Awaiting inference";
+    ui.gradcamPlaceholder.textContent = "Waiting for analysis";
     ui.gradcamPlaceholder.hidden = false;
 }
 
@@ -248,7 +263,7 @@ function clearComparison() {
     comparisonUrls.clear();
     ui.comparisonGrid.replaceChildren();
     ui.comparisonCount.textContent = "";
-    ui.comparisonSummary.textContent = "Awaiting model predictions.";
+    ui.comparisonSummary.textContent = "Waiting for model predictions.";
     delete ui.comparisonSummary.dataset.state;
 
     ui.comparisonPanel.hidden = true;
@@ -264,13 +279,15 @@ function resetResults() {
 
     ui.resultModel.textContent = "";
     ui.prediction.textContent = "—";
+    ui.predictionExplanation.textContent = "";
+    ui.predictionExplanation.hidden = true;
     ui.confidence.textContent = "—";
     ui.latency.textContent = "—";
 
     const placeholder = document.createElement("p");
 
     placeholder.className = "empty-state";
-    placeholder.textContent = "No class scores yet.";
+    placeholder.textContent = "Scores appear after analysis.";
 
     ui.probabilities.replaceChildren(placeholder);
 }
@@ -323,7 +340,7 @@ function validateFile(file) {
     }
 
     if (/_mask(?:_\d+)?\.(png|jpe?g)$/i.test(file.name)) {
-        return "Select the original image, not its segmentation mask.";
+        return "Choose the original scan image, not its annotation mask.";
     }
 
     return null;
@@ -451,6 +468,8 @@ function renderProbabilities(probabilities, predictedClass, container = ui.proba
 function renderPrediction(result) {
     ui.resultModel.textContent = result.model_name;
     ui.prediction.textContent = result.prediction;
+    ui.predictionExplanation.textContent = labelExplanation(result.prediction) + " This is a model prediction, not a confirmed finding.";
+    ui.predictionExplanation.hidden = false;
     ui.confidence.textContent = result.confidence;
     ui.latency.textContent =
         `${Number(result.inference_ms).toFixed(1)} ms`;
@@ -499,14 +518,14 @@ async function runInference(event) {
     updateControls();
 
     try {
-        setStatus("Loading model and running inference...");
+        setStatus("Loading the model and analyzing the image…");
 
         const response = await uploadImage("/predict", modelId, file);
         const result = await response.json();
 
         renderPrediction(result);
 
-        setStatus("Generating Grad-CAM overlay...");
+        setStatus("Creating the model attention map…");
 
         try {
             const gradcamResponse = await uploadImage("/gradcam", modelId, file);
@@ -518,10 +537,10 @@ async function runInference(event) {
         } catch (error) {
             clearHeatmap();
 
-            ui.gradcamPlaceholder.textContent = "Overlay unavailable";
+            ui.gradcamPlaceholder.textContent = "Attention map unavailable";
 
             showError(
-                `Prediction completed, but Grad-CAM failed: ${error.message}`
+                `Prediction completed, but the attention map could not be generated: ${error.message}`
             );
 
             setStatus();
@@ -573,16 +592,16 @@ function createComparisonCard(model) {
     header.append(title, status);
 
     const figure = element("figure", "image-card");
-    const caption = element("figcaption", "", "Grad-CAM overlay");
+    const caption = element("figcaption", "", "Attention map (Grad-CAM)");
     const stage = element("div", "image-stage");
     const image = element("img");
-    image.alt = model.name + " Grad-CAM overlay";
+    image.alt = model.name + " attention map (Grad-CAM)";
     image.hidden = true;
 
     const placeholder = element(
         "div",
         "image-placeholder",
-        "Awaiting inference"
+        "Waiting for analysis"
     );
 
     stage.append(image, placeholder);
@@ -590,16 +609,19 @@ function createComparisonCard(model) {
 
     const metrics = element("dl", "comparison-metrics");
     const prediction = comparisonMetric(
-        "Predicted class",
+        "Model prediction",
         "comparison-prediction"
     );
+    const explanation = element("dd", "comparison-explanation");
+    explanation.hidden = true;
+    prediction.group.append(explanation);
     const score = comparisonMetric(
-        "Calibrated score",
+        "Model score (calibrated)",
         "comparison-stat",
         "comparison-score"
     );
     const latency = comparisonMetric(
-        "Inference latency",
+        "Prediction time",
         "comparison-stat"
     );
     metrics.append(prediction.group, score.group, latency.group);
@@ -607,10 +629,10 @@ function createComparisonCard(model) {
     const probabilitySection = element("section", "probability-section");
     const probabilities = element("div", "probability-list");
     probabilities.append(
-        element("p", "empty-state", "No class scores yet.")
+        element("p", "empty-state", "Scores appear after analysis.")
     );
     probabilitySection.append(
-        element("h3", "", "Class scores"),
+        element("h3", "", "Scores for each label"),
         probabilities
     );
 
@@ -631,6 +653,7 @@ function createComparisonCard(model) {
         image,
         placeholder,
         prediction: prediction.value,
+        explanation,
         score: score.value,
         latency: latency.value,
         probabilities,
@@ -653,6 +676,8 @@ function setComparisonSummary(message, state) {
 
 function renderComparisonPrediction(card, result) {
     card.prediction.textContent = result.prediction;
+    card.explanation.textContent = labelExplanation(result.prediction);
+    card.explanation.hidden = false;
     card.score.textContent = result.confidence;
     card.latency.textContent = `${Number(result.inference_ms).toFixed(1)} ms`;
 
@@ -732,7 +757,7 @@ function summarizeComparison(predictions, total, overlayCount) {
 
     const missingOverlays = count - overlayCount;
     if (missingOverlays > 0) {
-        message += ` Grad-CAM unavailable for ${missingOverlays} of ${count} predictions.`;
+        message += ` Attention map unavailable for ${missingOverlays} of ${count} predictions.`;
         if (state === "agreement") {
             state = "partial";
         }
@@ -783,8 +808,8 @@ async function runComparison() {
                 `Running ${model.name} · ${progress}`,
                 "running"
             );
-            setCardStatus(card, "running", "Running inference...");
-            card.placeholder.textContent = "Running inference...";
+            setCardStatus(card, "running", "Analyzing image…");
+            card.placeholder.textContent = "Analyzing image…";
 
             try {
                 const response = await uploadImage("/predict", model.id, file);
@@ -799,15 +824,15 @@ async function runComparison() {
                 ui.comparisonCount.textContent =
                     `${predictions.length}/${models.length} predictions`;
             } catch (error) {
-                setCardStatus(card, "error", "Inference failed");
-                card.placeholder.textContent = "Overlay unavailable";
+                setCardStatus(card, "error", "Prediction failed");
+                card.placeholder.textContent = "Attention map unavailable";
                 card.error.textContent = error.message;
                 card.error.hidden = false;
                 continue;
             }
 
-            setCardStatus(card, "running", "Generating Grad-CAM...");
-            card.placeholder.textContent = "Generating overlay...";
+            setCardStatus(card, "running", "Creating attention map…");
+            card.placeholder.textContent = "Creating attention map…";
 
             try {
                 const response = await uploadImage("/gradcam", model.id, file);
@@ -816,8 +841,8 @@ async function runComparison() {
                 setCardStatus(card, "complete", "Complete");
             } catch (error) {
                 setCardStatus(card, "partial", "Prediction complete");
-                card.placeholder.textContent = "Overlay unavailable";
-                card.error.textContent = `Grad-CAM failed: ${error.message}`;
+                card.placeholder.textContent = "Attention map unavailable";
+                card.error.textContent = `Attention map unavailable: ${error.message}`;
                 card.error.hidden = false;
             }
         }

@@ -2,9 +2,9 @@
 
 const names = {
     baseline: "Baseline CNN",
-    harmonic_spatial: "Harmonic Spatial",
-    matched_spatial: "Matched Spatial",
-    original_trig: "Original Trig",
+    harmonic_spatial: "Harmonic Spatial CNN",
+    matched_spatial: "Matched Spatial CNN",
+    original_trig: "Original Trigonometric CNN",
     resnet50: "ResNet50"
 };
 const ids = Object.keys(names);
@@ -115,10 +115,10 @@ function render(summary) {
     const sortF1 = [...test].sort((a,b) => b.macro_f1_mean - a.macro_f1_mean);
 
     kpis("overview-metrics", [
-        ["Held-out test images", integer(totals.test), "Internal test partition"],
-        ["Completed training runs", integer(summary.individual_test_runs.length), protocol.seeds.length + " seeds × " + dep.length + " architectures"],
-        ["Highest mean macro F1", pct(sortF1[0].macro_f1_mean), names[sortF1[0].model]],
-        ["Annotated localization images", integer(summary.localization.evaluated_images), integer(summary.localization.evaluations_completed) + " model-image evaluations"]
+        ["Reserved test images", integer(totals.test), "Images reserved for evaluation"],
+        ["Completed training runs", integer(summary.individual_test_runs.length), protocol.seeds.length + " runs per design × " + dep.length + " designs"],
+        ["Highest average macro F1", pct(sortF1[0].macro_f1_mean), names[sortF1[0].model]],
+        ["Test images with annotations", integer(summary.localization.evaluated_images), integer(summary.localization.evaluations_completed) + " attention-map evaluations"]
     ]);
 
     const metrics = ["accuracy","balanced_accuracy","macro_f1","group_weighted_f1","brain_accuracy","breast_accuracy"];
@@ -150,7 +150,7 @@ function render(summary) {
     const harmonic=byModel(dep,"harmonic_spatial"), trig=byModel(dep,"original_trig");
     const originalMean=byModel(test,"original_trig").macro_f1_mean;
     const harmonicMean=byModel(test,"harmonic_spatial").macro_f1_mean;
-    $("deployment-insight").textContent="Harmonic Spatial uses "+((1-harmonic.parameters/trig.parameters)*100).toFixed(2)+"% fewer counted parameters than Original Trig, with a "+((harmonicMean-originalMean)*100).toFixed(2)+" percentage-point higher mean test macro F1. ResNet50 remains the strongest mean-F1 benchmark.";
+    $("deployment-insight").textContent="Harmonic Spatial CNN uses "+((1-harmonic.parameters/trig.parameters)*100).toFixed(2)+"% fewer counted parameters than Original Trigonometric CNN, with a "+((harmonicMean-originalMean)*100).toFixed(2)+" percentage-point higher mean test macro F1. ResNet50 has the highest average macro F1.";
 
     function calibration() {
         const metric=$("cal-metric").value;
@@ -161,7 +161,7 @@ function render(summary) {
         });
         table("cal-table",["Architecture","Original","Calibrated","Change (after − before)","Metric direction"],rows);
         const improved=rows.filter(r=>r[4]==="Lower").length;
-        $("cal-insight").textContent=improved+" of "+rows.length+" architectures have a lower value for the selected metric after calibration. ResNet50's saved NLL improves while its Brier score and ECE increase.";
+        $("cal-insight").textContent=improved+" of "+rows.length+" architectures have a lower value for the selected metric after calibration. ResNet50’s negative log likelihood improves, while its Brier score and expected calibration error increase.";
     }
     $("cal-metric").addEventListener("change",calibration);
     calibration();
@@ -177,12 +177,12 @@ function render(summary) {
     benchmarks();
 
     const loc=summary.localization;
-    $("localization-info").textContent=loc.evaluated_images+" annotated test images; "+loc.evaluations_completed+" evaluations. Target is the reference class, not necessarily the predicted class.";
+    $("localization-info").textContent=loc.evaluated_images+" test images with reference annotations; "+loc.evaluations_completed+" evaluations. In this experiment, attention maps explain the reference label, not necessarily the predicted label.";
     function localization() {
         const label=$("loc-label").value;
         const all=label==="all";
         const rows=all?loc.summary:loc.class_results.filter(r=>r.label===label);
-        const headers=["Architecture","Activation inside","Excess activation (pp)","Peak hit","IoU at "+loc.heatmap_threshold];
+        const headers=["Architecture","Activation inside","Excess activation (pp)","Peak hit","IoU (threshold "+loc.heatmap_threshold+")"];
         if(all) headers.push("Zero heatmaps");
         table("loc-table",headers,ids.map(id=>{
             const r=byModel(rows,id);
@@ -197,34 +197,34 @@ function render(summary) {
     $("dataset-name").textContent="Source dataset: "+audit.dataset;
     kpis("audit-metrics",[
         ["Source classification images",integer(counts.classification_images),"Masks excluded from classification"],
-        ["Source masks",integer(counts.segmentation_masks),"Reference annotations"],
+        ["Reference masks",integer(counts.segmentation_masks),"Annotated image regions"],
         ["Usable images",integer(counts.usable_images),"After exclusion rules"],
-        ["Excluded scan images",integer(counts.excluded_images),"Related-to-test or conflicting labels"]
+        ["Excluded scan images",integer(counts.excluded_images),"Related to test images or conflicting labels"]
     ]);
     const track=el("div",undefined,"split-track");
     const legend=el("div",undefined,"split-legend");
-    const parts=[["Train",totals.train,"#5eead4"],["Validation",totals.validation,"#94a3b8"],["Test",totals.test,"#fbbf24"]];
+    const parts=[["Training",totals.train,"#5eead4"],["Validation",totals.validation,"#94a3b8"],["Test",totals.test,"#fbbf24"]];
     for(const [label,value,color] of parts){
         const seg=el("span");seg.style.width=(value/totals.total*100)+"%";seg.style.backgroundColor=color;track.append(seg);
         const key=el("span",undefined,"split-key"), swatch=el("i");swatch.style.backgroundColor=color;
         key.append(swatch,document.createTextNode(label+" "+integer(value)));legend.append(key);
     }
     $("split-visual").replaceChildren(track,legend);
-    table("split-table",["Class","Train","Validation","Test","Total"],
+    table("split-table",["Class","Training","Validation","Test","Total"],
         [...summary.class_order,"Total"].map(label=>[label,...["train","validation","test","total"].map(k=>integer(audit.image_distribution[label][k]))]));
     const similarity=audit.similarity;
     list("audit-decisions",[
         integer(audit.exclusions.related_to_test_image)+" images excluded as related to the original test partition; "+integer(audit.exclusions.conflicting_labels)+" excluded for conflicting labels.",
         similarity.grouping_policy,
-        "Similarity screens: pHash distance ≤ "+similarity.phash_threshold+", dHash distance ≤ "+similarity.dhash_threshold+", stronger foreground SSIM threshold "+similarity.foreground_ssim_threshold+".",
+        "Similarity checks: pHash distance ≤ "+similarity.phash_threshold+", dHash distance ≤ "+similarity.dhash_threshold+", stronger foreground SSIM threshold "+similarity.foreground_ssim_threshold+".",
         integer(similarity.total_groups)+" similarity groups; "+integer(similarity.conflicting_groups)+" conflicting groups.",
         integer(similarity.remaining_cross_partition_candidates)+" remaining cross-partition candidates under the implemented screen. This does not establish absence of all leakage."
     ]);
     list("training-protocol",[
-        "Seeds: "+protocol.seeds.join(", ")+". Development seed "+protocol.development_seed+"; replication seeds "+protocol.replication_seeds.join(", ")+".",
+        "Training seeds (random starting states): "+protocol.seeds.join(", ")+". Development seed "+protocol.development_seed+"; replication seeds "+protocol.replication_seeds.join(", ")+".",
         "Maximum "+protocol.max_epochs+" epochs; batch size "+protocol.batch_size+"; learning rate "+protocol.learning_rate+".",
         "Within-run checkpoint selection: "+protocol.checkpoint_selection.replaceAll("_"," ")+". Final deployment selection uses validation macro F1.",
-        "Primary metric: "+protocol.primary_metric.replaceAll("_"," ")+". Test partition reserved."
+        "Main evaluation metric: "+protocol.primary_metric.replaceAll("_"," ")+". Test images reserved for evaluation."
     ]);
     $("manifest-hash").textContent="Split manifest SHA-256: "+summary.manifest_sha256;
     list("audit-limitations",audit.limitations);
@@ -241,7 +241,7 @@ async function init() {
         if(summary.schema_version!==1) throw new Error("Unsupported research summary schema.");
         render(summary);
     } catch(error) {
-        $("error").textContent="Unable to display verified research evidence. "+error.message;
+        $("error").textContent="The evaluation results could not be loaded. Please try again later.";
         $("error").hidden=false;
     } finally {
         $("loading").hidden=true;
