@@ -86,6 +86,17 @@ Artifacts/
     └── resnet50.keras
 ```
 
+The trained model checkpoints are hosted separately on [Hugging Face](https://huggingface.co/Shubh-2006/morphotriad-evaluated-v1).
+
+To download the evaluated checkpoints, run:
+
+```powershell
+uv run --locked python -m scripts.checkpoints download --repo-id Shubh-2006/morphotriad-evaluated-v1 --revision ed6d64c79e2adfdea2ecd00474e3994c228f037d
+```
+
+The download utility verifies the model files against the deployment manifest before installing them. The model repository is currently private and requires authorized Hugging Face access.
+
+
 Verify the model files and start the server:
 
 ```bash
@@ -93,7 +104,6 @@ uv run --locked python -m scripts.checkpoints verify
 uv run --locked python run.py
 ```
 
-The trained model checkpoints are stored separately from the source code and are not included in this repository. The Hugging Face release link and download instructions will be added once the checkpoints have been uploaded and verified.
 
 Visit:
 
