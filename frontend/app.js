@@ -90,7 +90,7 @@ function updateControls() {
 
     ui.analyze.textContent = busy === "single"
         ? "Analyzing image…"
-        : "Analyze research image";
+        : "Analyze image";
 
     ui.compare.textContent = busy === "comparison"
         ? "Comparing models..."
@@ -608,7 +608,7 @@ function createComparisonCard(model) {
     header.append(title, status);
 
     const figure = element("figure", "image-card");
-    const caption = element("figcaption", "", "Attention map (Grad-CAM)");
+    const caption = element("figcaption", "", "Grad-CAM overlay");
     const stage = element("div", "image-stage");
     const image = element("img");
     image.alt = model.name + " attention map (Grad-CAM)";
@@ -628,9 +628,6 @@ function createComparisonCard(model) {
         "Model prediction",
         "comparison-prediction"
     );
-    const explanation = element("dd", "comparison-explanation");
-    explanation.hidden = true;
-    prediction.group.append(explanation);
     const score = comparisonMetric(
         "Model score (calibrated)",
         "comparison-stat",
@@ -648,7 +645,7 @@ function createComparisonCard(model) {
         element("p", "empty-state", "Scores appear after analysis.")
     );
     probabilitySection.append(
-        element("h3", "", "Scores for each label"),
+        element("h3", "", "Class probabilities"),
         probabilities
     );
 
@@ -669,7 +666,6 @@ function createComparisonCard(model) {
         image,
         placeholder,
         prediction: prediction.value,
-        explanation,
         score: score.value,
         latency: latency.value,
         probabilities,
@@ -692,8 +688,6 @@ function setComparisonSummary(message, state) {
 
 function renderComparisonPrediction(card, result) {
     card.prediction.textContent = result.prediction;
-    card.explanation.textContent = labelExplanation(result.prediction);
-    card.explanation.hidden = false;
     card.score.textContent = result.confidence;
     card.latency.textContent = `${Number(result.inference_ms).toFixed(1)} ms`;
 

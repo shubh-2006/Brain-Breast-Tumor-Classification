@@ -36,11 +36,11 @@
                     <a href="#overview">Overview</a>
                     <a href="#performance">Model performance</a>
                     <a href="#statistics">Statistical comparisons</a>
-                    <a href="#classes">Results by image category</a>
-                    <a href="#deployment">Model size and performance</a>
+                    <a href="#classes">Class-wise performance</a>
+                    <a href="#deployment">Deployed checkpoints</a>
                     <a href="#calibration">Calibration</a>
                     <a href="#benchmarks">CPU benchmarks</a>
-                    <a href="#localization">Grad-CAM localization (attention maps)</a>
+                    <a href="#localization">Grad-CAM localization</a>
                     <a href="#dataset">Dataset &amp; methodology</a>
                     <a href="#limitations">Limitations</a>
                 </nav>
@@ -55,9 +55,7 @@
                         <div>
                             <h2>Research dashboard</h2>
                             <p>
-                                Compare five model designs using images reserved for testing. Each
-                                design was trained three times; similar images were checked to
-                                reduce data leakage.
+                                Held-out test results for five architectures trained with three random seeds.
                             </p>
                         </div>
                         <a
@@ -65,7 +63,7 @@
                             href="/api/research"
                             target="_blank"
                             rel="noopener"
-                            >View evaluation data (JSON)</a
+                            >Evaluation data (JSON)</a
                         >
                     </div>
                     <p id="loading" role="status" class="research-notice">
@@ -78,7 +76,7 @@
                     <section id="performance" class="research-panel">
                         <div class="research-heading">
                             <div>
-                                <h2>Performance on reserved test images</h2>
+                                <h2>Test performance</h2>
                                 <p>
                                     Average results across three training runs. The ± value shows
                                     how much results varied across runs (sample standard deviation).
@@ -106,9 +104,7 @@
                                 </dd>
                                 <dt>Group-weighted F1</dt>
                                 <dd>
-                                    Macro F1 weighted by image-similarity group size to reduce the
-                                    influence of large groups of related images. Similarity groups
-                                    are not verified patient identities.
+                                    Macro F1 calculated with inverse group-size weights, giving each similarity group equal total weight. These groups are not verified patient identities.
                                 </dd>
                                 <dt>Brain accuracy / Breast accuracy</dt>
                                 <dd>
@@ -134,8 +130,7 @@
                             <div>
                                 <h2>Statistical comparisons</h2>
                                 <p>
-                                    Estimated 95% confidence intervals using resampling of the test
-                                    evidence, conditional on the fixed evaluated models.
+                                    95% bootstrap confidence intervals, conditional on the evaluated checkpoints.
                                 </p>
                             </div>
                             <label class="research-control"
@@ -146,7 +141,7 @@
                                 </select>
                             </label>
                         </div>
-                        <h3>Estimated scores and uncertainty</h3>
+                        <h3>95% confidence intervals</h3>
                         <div id="ci-chart" class="research-forest"></div>
                         <h3>Harmonic Spatial CNN compared with other models</h3>
                         <p class="research-muted">
@@ -178,7 +173,7 @@
                     <section id="classes" class="research-panel">
                         <div class="research-heading">
                             <div>
-                                <h2>Results by image category</h2>
+                                <h2>Class-wise performance</h2>
                                 <p>
                                     Average across three training runs, reported separately for each
                                     dataset label.
@@ -224,7 +219,7 @@
                     <section id="deployment" class="research-panel">
                         <div class="research-heading">
                             <div>
-                                <h2>Model size and performance</h2>
+                                <h2>Deployed checkpoints</h2>
                                 <p>
                                     One trained model file (checkpoint) per design, chosen using
                                     validation performance. These are not averages across training
@@ -248,8 +243,7 @@
                                 <dd>File size in mebibytes (1 MiB is 1,048,576 bytes).</dd>
                                 <dt>Temperature</dt>
                                 <dd>
-                                    The numerical adjustment used to recalibrate the scores. It is
-                                    not a physical temperature.
+                                    A scaling factor used to calibrate predicted probabilities.
                                 </dd>
                                 <dt>Selected seed</dt>
                                 <dd>The random-seed identifier for the chosen training run.</dd>
@@ -312,7 +306,7 @@
                     <section id="benchmarks" class="research-panel">
                         <div class="research-heading">
                             <div>
-                                <h2>Controlled CPU prediction-speed tests</h2>
+                                <h2>CPU benchmarks</h2>
                                 <p id="benchmark-env"></p>
                             </div>
                             <label class="research-control"
@@ -353,7 +347,7 @@
                     <section id="localization" class="research-panel">
                         <div class="research-heading">
                             <div>
-                                <h2>Grad-CAM localization (attention maps)</h2>
+                                <h2>Grad-CAM localization</h2>
                                 <p id="localization-info"></p>
                             </div>
                             <label class="research-control"
@@ -434,9 +428,9 @@
                                 </dd>
                             </dl>
                         </details>
-                        <h3>How images were checked</h3>
+                        <h3>Dataset audit</h3>
                         <ul id="audit-decisions" class="research-list"></ul>
-                        <h3>How models were trained</h3>
+                        <h3>Training protocol</h3>
                         <ul id="training-protocol" class="research-list"></ul>
                         <details>
                             <summary>Dataset split fingerprint and audit limitations</summary>
