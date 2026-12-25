@@ -8,7 +8,7 @@ from backend.models.registry import (
     INPUT_SHAPE
 )
 
-APP_NAME = "MorphoTriad"
+APP_NAME = "MorphoLab"
 APP_VERSION = "0.1.0"
 APP_DESCRIPTION = (
     "Explainable multi-model deep learning for "

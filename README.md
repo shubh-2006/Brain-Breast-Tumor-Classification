@@ -1,4 +1,4 @@
-# MorphoTriad
+# MorphoLab
 
 Brain MRI and breast ultrasound image classification using convolutional neural networks, with Grad-CAM visualizations and a web application for comparing model predictions.
 
@@ -60,7 +60,7 @@ The application allows users to:
 
 The backend is built with FastAPI and TensorFlow/Keras. The frontend uses HTML, CSS and JavaScript.
 
-See the [system architecture](docs/architecture/morphotriad-system-architecture.png) and [backend documentation](docs/backend.md) for implementation details.
+See the [system architecture](docs/architecture/morpholab-system-architecture.png) and [backend documentation](docs/backend.md) for implementation details.
 
 ## Running locally
 
@@ -87,6 +87,8 @@ Artifacts/
 ```
 
 The trained model checkpoints are hosted separately on [Hugging Face](https://huggingface.co/Shubh-2006/morphotriad-evaluated-v1).
+
+The original `MORPHOTRIAD_*` environment variables, model repository name and Keras serialization namespace are retained for compatibility.
 
 The model repository is currently private. Sign in to Hugging Face with an authorized account in the local environment before downloading the pinned release:
 
@@ -153,16 +155,16 @@ Start Docker Desktop or a Docker Engine with Linux container support. Ensure the
 From the project root in PowerShell:
 
 ```powershell
-docker build -t morphotriad:local .
+docker build -t morpholab:local .
 
 $root = (Get-Location).Path
 
-docker run --rm --name morphotriad `
+docker run --rm --name morpholab `
   -p 127.0.0.1:8000:8000 `
   -e MORPHOTRIAD_PUBLIC_DEMO=0 `
   --mount "type=bind,source=$root\Artifacts\evaluated-v1,target=/app/Artifacts/evaluated-v1,readonly" `
   --mount "type=bind,source=$root\frontend\examples,target=/app/frontend/examples,readonly" `
-  morphotriad:local
+  morpholab:local
 ```
 
 Open [http://localhost:8000](http://localhost:8000).
@@ -172,7 +174,7 @@ To switch modes, recreate the container with `-e MORPHOTRIAD_PUBLIC_DEMO=1` for 
 To stop the container, run in another terminal:
 
 ```powershell
-docker stop morphotriad
+docker stop morpholab
 ```
 
 ## Testing

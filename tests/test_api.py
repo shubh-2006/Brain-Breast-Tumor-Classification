@@ -94,7 +94,7 @@ def test_frontend(client):
 
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    assert "MorphoTriad" in response.text
+    assert "MorphoLab" in response.text
 
     stylesheet = client.get("/static/style.css")
 

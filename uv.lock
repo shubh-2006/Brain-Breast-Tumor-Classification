@@ -435,7 +435,7 @@ wheels = [
 ]
 
 [[package]]
-name = "morphotriad"
+name = "morpholab"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

@@ -9,9 +9,9 @@ tags:
   - research
 ---
 
-# MorphoTriad — evaluated-v1
+# MorphoLab — evaluated-v1
 
-This repository contains the five evaluated Keras models from the MorphoTriad brain and breast tumor image classification project.
+This repository contains the five evaluated Keras models from the MorphoLab brain and breast tumor image classification project.
 
 The aim was to compare a conventional CNN, an existing trigonometric CNN, a smaller harmonic-filter CNN, a parameter-matched spatial CNN and ResNet50.
 
@@ -41,7 +41,7 @@ An input image is resized to 128 × 128, converted to RGB and scaled to [0, 1] a
 
 ## Using the models
 
-The models are intended to be used with the [MorphoTriad source code](https://github.com/shubh-2006/Brain-Breast-Tumor-Classification), which contains the custom Keras layers, preprocessing, model loading and Grad-CAM implementation.
+The models are intended to be used with the [MorphoLab source code](https://github.com/shubh-2006/Brain-Breast-Tumor-Classification), which contains the custom Keras layers, preprocessing, model loading and Grad-CAM implementation.
 
 The deployment manifest lists the filenames, SHA-256 hashes, input shape and calibration temperatures. Use the full repository commit SHA when downloading the weights and verify the files using the project's checkpoint utility.
 

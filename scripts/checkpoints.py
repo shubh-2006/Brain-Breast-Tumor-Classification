@@ -166,7 +166,7 @@ def upload_release(repo_id, directory=DEFAULT_DIR, *, api=None, operation=None,
     result = api.create_commit(
         repo_id=repo_id, repo_type="model", revision="main",
         parent_commit=parent, operations=operations, token=True,
-        commit_message="Publish verified MorphoTriad evaluated-v1 checkpoints",
+        commit_message="Publish verified MorphoLab evaluated-v1 checkpoints",
     )
     revision = check_revision(result.oid)
     print(f"[UPLOADED] {repo_id}\nHF_REVISION={revision}", flush=True)
