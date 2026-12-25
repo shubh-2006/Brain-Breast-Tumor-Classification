@@ -4,7 +4,7 @@ const names = {
     baseline: "Baseline CNN",
     harmonic_spatial: "Harmonic Spatial CNN",
     matched_spatial: "Matched Spatial CNN",
-    original_trig: "Original Trigonometric CNN",
+    original_trig: "Trigonometric CNN",
     resnet50: "ResNet50"
 };
 const ids = Object.keys(names);
@@ -150,7 +150,7 @@ function render(summary) {
     const harmonic=byModel(dep,"harmonic_spatial"), trig=byModel(dep,"original_trig");
     const originalMean=byModel(test,"original_trig").macro_f1_mean;
     const harmonicMean=byModel(test,"harmonic_spatial").macro_f1_mean;
-    $("deployment-insight").textContent="Harmonic Spatial CNN uses "+((1-harmonic.parameters/trig.parameters)*100).toFixed(2)+"% fewer counted parameters than Original Trigonometric CNN, with a "+((harmonicMean-originalMean)*100).toFixed(2)+" percentage-point higher mean test macro F1. ResNet50 has the highest average macro F1.";
+    $("deployment-insight").textContent="Harmonic Spatial CNN uses "+((1-harmonic.parameters/trig.parameters)*100).toFixed(2)+"% fewer counted parameters than Trigonometric CNN, with a "+((harmonicMean-originalMean)*100).toFixed(2)+" percentage-point higher mean test macro F1. ResNet50 has the highest average macro F1.";
 
     function calibration() {
         const metric=$("cal-metric").value;

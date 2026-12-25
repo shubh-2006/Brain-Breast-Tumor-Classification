@@ -77,7 +77,7 @@ def test_no_models_loaded(service, model_loader):
     ("baseline", "Baseline CNN"),
     ("harmonic_spatial", "Harmonic Spatial CNN"),
     ("matched_spatial", "Matched Spatial CNN"),
-    ("original_trig", "Original Trigonometric CNN"),
+    ("original_trig", "Trigonometric CNN"),
     ("resnet50", "ResNet50")
 ])
 def test_prediction_response(

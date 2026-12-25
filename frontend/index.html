@@ -101,7 +101,7 @@
                         <option value="baseline">Baseline CNN</option>
                         <option value="harmonic_spatial" selected>Harmonic Spatial CNN</option>
                         <option value="matched_spatial">Matched Spatial CNN</option>
-                        <option value="original_trig">Original Trigonometric CNN</option>
+                        <option value="original_trig">Trigonometric CNN</option>
                         <option value="resnet50">ResNet50</option>
                     </select>
 
@@ -219,13 +219,13 @@
                 </div>
 
                 <p class="interpretation-note">
-                    Warmer colors show stronger positive contributions to the model’s prediction, not verified tumor boundaries. Little or no visible highlighting may mean no positive activation was found.
+                    Warmer colors highlight regions supporting the model's prediction, not confirmed tumor boundaries. No highlighting does not rule out a tumor.
                 </p>
 
                 <details class="help-details">
                     <summary>Which images and labels does this project use?</summary>
                     <div class="help-content">
-                        <p>Brain MRI uses magnetic fields and radio waves to create brain images. Breast ultrasound uses sound waves to create images of breast tissue. CT scans and other imaging types are outside this project’s training data. The upload form does not verify which imaging type a file contains.</p>
+                        <p>Brain MRI uses magnetic fields and radio waves to create brain images. Breast ultrasound uses sound waves to create images of breast tissue.</p>
                         <div class="label-guide">
                             <div>
                                 <h3>Brain MRI</h3>
