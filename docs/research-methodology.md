@@ -1,6 +1,6 @@
 # Research methodology
 
-This project started from a CNN-based image classification exercise. The main experiment was to see whether adding fixed harmonic filters to a compact CNN could offer an improvement over the original trigonometric CNN and a similar-sized learned CNN.
+This project started from a CNN-based image classification exercise. The main experiment was to see whether adding fixed harmonic filters to a compact CNN could offer an improvement over the trigonometric CNN and a similar-sized learned CNN.
 
 ## Dataset preparation
 
@@ -24,7 +24,7 @@ Images were resized to 128 × 128, converted to RGB and normalized to [0, 1]. Ma
 The five final models were:
 
 - Baseline CNN: ordinary convolution and pooling layers followed by a dense classifier.
-- Original Trigonometric CNN: a fixed sine/cosine convolution stem followed by learned convolution and dense layers.
+- Trigonometric CNN: a fixed sine/cosine convolution stem followed by learned convolution and dense layers.
 - Harmonic Spatial CNN: parallel learned and fixed harmonic stems, followed by a compact spatial feature extractor.
 - Matched Spatial CNN: the same compact architecture, but with a learned second stem instead of the fixed harmonic bank.
 - ResNet50: a pretrained ImageNet backbone with a separate classification head.
@@ -61,7 +61,7 @@ Training used Adam, sparse categorical cross-entropy, a learning rate of 0.001, 
 
 Macro F1 was the primary test metric because the class distribution is imbalanced. Results were also reported using accuracy, balanced accuracy, class-level metrics and similarity-group weighting.
 
-Across the three seeds, the harmonic spatial model achieved 66.78% mean macro F1. The original trigonometric model achieved 56.19%, the matched spatial model 60.87%, and the baseline 65.46%. ResNet50 achieved 80.78%.
+Across the three seeds, the harmonic spatial model achieved 66.78% mean macro F1. The trigonometric model achieved 56.19%, the matched spatial model 60.87%, and the baseline 65.46%. ResNet50 achieved 80.78%.
 
 The paired bootstrap difference between Harmonic Spatial and Matched Spatial was +5.91 percentage points (95% interval +1.96 to +9.86). The comparison with Baseline was +1.32 points (−4.04 to +6.63), so superiority over the baseline is not established. These intervals depend on the evaluated checkpoints and are not adjusted for multiple comparisons.
 
@@ -69,7 +69,7 @@ The paired bootstrap difference between Harmonic Spatial and Matched Spatial was
 
 Validation predictions were used to fit a temperature for each checkpoint. Negative log likelihood decreased across all five architectures in the recorded results, although calibration did not improve every metric.
 
-CPU inference was measured separately in the Kaggle environment (AMD EPYC 7B12, four logical CPUs). The harmonic spatial model had a smaller checkpoint than the original trigonometric model but was not faster in that benchmark. Local application latency is a different measurement.
+CPU inference was measured separately in the Kaggle environment (AMD EPYC 7B12, four logical CPUs). The harmonic spatial model had a smaller checkpoint than the trigonometric model but was not faster in that benchmark. Local application latency is a different measurement.
 
 Grad-CAM was evaluated against reference masks on 164 held-out images, with 820 model-image evaluations. The reported overlap was limited and some heatmaps highlighted regions outside the masks. The evaluation uses the reference class as the attribution target, whereas the application displays the predicted-class overlay. Grad-CAM should not be considered a reliable segmentation method.
 

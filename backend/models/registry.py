@@ -29,7 +29,7 @@ MODEL_TITLES = {
     "baseline": "Baseline CNN",
     "harmonic_spatial": "Harmonic Spatial CNN",
     "matched_spatial": "Matched Spatial CNN",
-    "original_trig": "Original Trigonometric CNN",
+    "original_trig": "Trigonometric CNN",
     "resnet50": "ResNet50"
 }
 
