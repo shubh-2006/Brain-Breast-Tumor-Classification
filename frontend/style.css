@@ -1048,5 +1048,4 @@ select:disabled,
 .label-guide dd, .help-definitions dd { margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .help-links a { color: var(--accent); text-underline-offset: 3px; }
 .prediction-explanation { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.6; border-left: 2px solid var(--accent); padding-left: 11px; }
-.comparison-prediction dd.comparison-explanation { color: var(--muted); font-size: 11px; line-height: 1.55; font-weight: 400; }
 @media (max-width: 600px) { .label-guide { grid-template-columns: 1fr; gap: 12px; } }

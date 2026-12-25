@@ -75,6 +75,7 @@ Grad-CAM was evaluated against reference masks on 164 held-out images, with 820 
 
 ## Reproducibility and limitations
 
-The [research summary](../backend/research-summary.json) and [deployment manifest](../backend/models/deployment-manifest.json) contain the exact aggregate results, selected checkpoint details and split fingerprint. The original Kaggle notebooks, split manifest and detailed evaluation outputs are separate research artifacts; they are needed to rerun the entire experiment.
+The [research summary](../backend/research-summary.json) and [deployment manifest](../backend/models/deployment-manifest.json) contain the exact aggregate results, selected checkpoint details and split fingerprint. The research notebooks are available in [experiments](../experiments). Reproducing the experiments also requires the original dataset,
+split manifest and detailed evaluation artifacts.
 
 There is no external clinical validation. The dataset combines two modalities, the similarity groups are not verified patients, and undetected related images may remain. Model confidence and agreement do not establish correctness.

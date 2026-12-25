@@ -1,164 +1,452 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="MorphoTriad model evaluation, reproducibility and research evidence.">
-    <title>MorphoTriad | Research dashboard</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <link rel="stylesheet" href="/static/research.css">
-    <script src="/static/research.js" defer></script>
-</head>
-<body class="research-page">
-    <header class="app-header">
-        <div class="brand">
-            <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div><h1>MorphoTriad</h1><p>Brain MRI &amp; breast ultrasound research</p></div>
-        </div>
-        <nav class="research-header-actions" aria-label="Application">
-            <a class="research-nav-link" href="/">Image analysis</a>
-            <a class="research-nav-link current" href="/research" aria-current="page">Research</a>
-        </nav>
-    </header>
-    <main class="research-shell">
-        <aside class="research-sidebar" aria-label="Research sections">
-            <nav class="research-toc">
-                <a href="#overview">Overview</a>
-                <a href="#performance">Model performance</a>
-                <a href="#statistics">Statistical comparisons</a>
-                <a href="#classes">Results by image category</a>
-                <a href="#deployment">Model size and performance</a>
-                <a href="#calibration">Calibration</a>
-                <a href="#benchmarks">CPU benchmarks</a>
-                <a href="#localization">Grad-CAM localization (attention maps)</a>
-                <a href="#dataset">Dataset &amp; methodology</a>
-                <a href="#limitations">Limitations</a>
-            </nav>
-            <p class="research-sidebar-note">Research use only. Results from this dataset do not establish performance in clinical practice.</p>
-        </aside>
-        <div class="research-content">
-            <section id="overview" class="research-intro">
-                <div class="research-heading">
-                    <div>
-                        <h2>Research dashboard</h2>
-                        <p>Compare five model designs using images reserved for testing. Each design was trained three times; similar images were checked to reduce data leakage.</p>
-                    </div>
-                    <a class="research-nav-link" href="/api/research" target="_blank" rel="noopener">View evaluation data (JSON)</a>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="description"
+            content="MorphoTriad model evaluation, reproducibility and research evidence."
+        />
+        <title>MorphoTriad | Research dashboard</title>
+        <link rel="stylesheet" href="/static/style.css" />
+        <link rel="stylesheet" href="/static/research.css" />
+        <script src="/static/research.js" defer></script>
+    </head>
+    <body class="research-page">
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <span></span><span></span><span></span>
                 </div>
-                <p id="loading" role="status" class="research-notice">Loading evaluation results…</p>
-                <p id="error" role="alert" class="research-error" hidden></p>
-                <div id="overview-metrics" class="research-metrics" hidden></div>
-            </section>
-            <div id="evidence" hidden>
-                <section id="performance" class="research-panel">
-                    <div class="research-heading">
-                        <div><h2>Performance on reserved test images</h2><p>Average results across three training runs. The ± value shows how much results varied across runs (sample standard deviation).</p></div>
-                    </div>
-                    <div id="performance-table" class="research-table"></div>
-                    <details class="help-details research-help"><summary>How to read the performance metrics</summary><dl class="help-definitions"><dt>Accuracy</dt><dd>The share of test images assigned their correct dataset label.</dd><dt>Balanced accuracy</dt><dd>The average recall across the five categories, so categories with fewer images matter equally.</dd><dt>Macro F1</dt><dd>An average of the F1 scores for all five labels. F1 combines precision and recall, with higher values indicating better classification.</dd><dt>Group-weighted F1</dt><dd>Macro F1 weighted by image-similarity group size to reduce the influence of large groups of related images. Similarity groups are not verified patient identities.</dd><dt>Brain accuracy / Breast accuracy</dt><dd>Accuracy measured on the brain MRI or breast ultrasound subset.</dd><dt>Percentage points (pp)</dt><dd>The difference between percentages; for example, 70% minus 60% is 10 percentage points.</dd></dl></details>
-                    <details><summary>Validation results and individual test runs</summary>
-                        <h3>Validation average ± standard deviation</h3><div id="validation-table" class="research-table"></div>
-                        <h3>Individual test runs</h3><div id="seed-table" class="research-table"></div>
-                    </details>
-                </section>
-                <section id="statistics" class="research-panel">
-                    <div class="research-heading">
-                        <div><h2>Statistical comparisons</h2><p>Estimated 95% confidence intervals using resampling of the test evidence, conditional on the fixed evaluated models.</p></div>
-                        <label class="research-control">Metric
-                            <select id="stat-metric">
-                                <option value="macro_f1">Macro F1</option>
-                                <option value="group_weighted_f1">Group-weighted F1</option>
-                            </select>
-                        </label>
-                    </div>
-                    <h3>Estimated scores and uncertainty</h3>
-                    <div id="ci-chart" class="research-forest"></div>
-                    <h3>Harmonic Spatial CNN compared with other models</h3>
-                    <p class="research-muted">Difference = Harmonic Spatial CNN score minus the comparison model’s score. If the range includes zero, the direction of the difference is uncertain. These comparisons are descriptive and not adjusted for multiple testing.</p>
-                    <div id="paired-chart" class="research-forest"></div>
-                    <details class="help-details research-help"><summary>How to read the uncertainty ranges</summary><dl class="help-definitions"><dt>Dot</dt><dd>The estimated score or difference between models.</dd><dt>Horizontal line</dt><dd>The bootstrap confidence interval. It describes uncertainty from resampling the evaluated test evidence, not all sources of uncertainty or clinical validity.</dd><dt>Zero in a difference interval</dt><dd>The results do not establish a reliable positive or negative difference under this comparison.</dd></dl></details>
-                </section>
-                <section id="classes" class="research-panel">
-                    <div class="research-heading">
-                        <div><h2>Results by image category</h2><p>Average across three training runs, reported separately for each dataset label.</p></div>
-                        <label class="research-control">Metric
-                            <select id="class-metric">
-                                <option value="f1">F1</option><option value="recall">Recall</option><option value="precision">Precision</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div id="class-table" class="research-table"></div>
-                    <details class="help-details research-help"><summary>What do F1, recall and precision mean?</summary><dl class="help-definitions"><dt>Precision</dt><dd>Among images predicted as a particular label, the share with that reference label.</dd><dt>Recall</dt><dd>Among images with a particular reference label, the share correctly predicted as that label.</dd><dt>F1</dt><dd>Combines precision and recall. Higher is better. A low result can indicate missed reference examples, incorrect predictions, or both.</dd></dl></details>
-                    <p class="research-muted">Brain MRI labels are No Tumor and Tumor. Breast ultrasound labels are Benign, Malignant and Normal. These are two imaging types combined into a research classification task, not one clinical diagnostic pathway.</p>
-                </section>
-                <section id="deployment" class="research-panel">
-                    <div class="research-heading"><div><h2>Model size and performance</h2><p>One trained model file (checkpoint) per design, chosen using validation performance. These are not averages across training runs.</p></div></div>
-                    <div id="deployment-table" class="research-table"></div>
-                    <details class="help-details research-help"><summary>What do the model-size values mean?</summary><dl class="help-definitions"><dt>Checkpoint</dt><dd>A saved trained model file used by the application.</dd><dt>Parameters</dt><dd>Numerical model values counted by Keras, including trainable and non-trainable parameters. Fixed harmonic filter values are reported separately.</dd><dt>Size (MiB)</dt><dd>File size in mebibytes (1 MiB is 1,048,576 bytes).</dd><dt>Temperature</dt><dd>The numerical adjustment used to recalibrate the scores. It is not a physical temperature.</dd><dt>Selected seed</dt><dd>The random-seed identifier for the chosen training run.</dd></dl></details>
-                    <p id="deployment-insight" class="research-callout"></p>
-                    <p class="research-muted">Fixed mathematical filter values are counted separately from Keras model parameters. Smaller model files do not necessarily make faster predictions.</p>
-                </section>
-                <section id="calibration" class="research-panel">
-                    <div class="research-heading">
-                        <div><h2>Calibration</h2><p>Scores before and after temperature scaling, measured on reserved test images and averaged across runs. Lower values are better for all three metrics.</p></div>
-                        <label class="research-control">Metric
-                            <select id="cal-metric">
-                                <option value="nll">Negative log likelihood</option><option value="brier_score">Brier score</option><option value="ece">Expected calibration error</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div id="cal-table" class="research-table"></div>
-                    <details class="help-details research-help"><summary>What does calibration measure?</summary><dl class="help-definitions"><dt>Negative log likelihood (NLL)</dt><dd>A probability-based error measure that penalizes confident predictions assigned to the wrong reference class.</dd><dt>Brier score</dt><dd>Measures squared differences between predicted probabilities and reference outcomes.</dd><dt>Expected calibration error (ECE)</dt><dd>Measures gaps between predicted confidence and observed correctness across groups of predictions.</dd></dl></details>
-                    <p id="cal-insight" class="research-callout"></p>
-                    <p class="research-muted">The calibration adjustment was fitted using validation predictions, not the test set. Calibrated scores do not estimate an individual’s disease risk.</p>
-                </section>
-                <section id="benchmarks" class="research-panel">
-                    <div class="research-heading">
-                        <div><h2>Controlled CPU prediction-speed tests</h2><p id="benchmark-env"></p></div>
-                        <label class="research-control">Batch size
-                            <select id="batch-size">
-                                <option value="1">1 image</option><option value="32">32 images</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div id="benchmark-table" class="research-table"></div>
-                    <details class="help-details research-help"><summary>What do the speed measurements mean?</summary><dl class="help-definitions"><dt>Batch</dt><dd>The number of images processed together in one model call.</dd><dt>Mean / median</dt><dd>The average time and middle time across repeated model calls.</dd><dt>P95</dt><dd>About 95% of the measured calls finished at or below this time.</dd><dt>Images/s</dt><dd>Images processed per second under the measured benchmark conditions.</dd></dl></details>
-                    <p class="research-muted">Measured in the original Kaggle environment, not on your device. Timings exclude loading the model, web requests, uploads and attention-map generation.</p>
-                </section>
-                <section id="localization" class="research-panel">
-                    <div class="research-heading">
-                        <div><h2>Grad-CAM localization (attention maps)</h2><p id="localization-info"></p></div>
-                        <label class="research-control">Known dataset label
-                            <select id="loc-label">
-                                <option value="all">All annotated images</option><option value="Tumor">Brain tumor</option><option value="Benign">Benign</option><option value="Malignant">Malignant</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div id="loc-table" class="research-table"></div>
-                    <details class="help-details research-help"><summary>What do the attention-map metrics mean?</summary><dl class="help-definitions"><dt>Activation inside</dt><dd>The share of positive heatmap mass within the reference annotation.</dd><dt>Excess activation (pp)</dt><dd>Activation inside minus the fraction of the image covered by the annotation. A value near zero indicates little concentration beyond that area fraction.</dd><dt>Peak hit</dt><dd>Whether the strongest map location is inside the annotation, averaged over images.</dd><dt>IoU (intersection over union)</dt><dd>Overlap of the thresholded heatmap with the reference annotation, divided by their combined area.</dd><dt>Zero heatmaps</dt><dd>Maps with no positive activation. This does not mean an abnormality is absent.</dd></dl></details>
-                    <p class="research-callout">Grad-CAM does not outline tumors. Low overlap, attention outside annotated regions and blank maps reveal important limitations of the model explanations.</p>
-                    <p class="research-muted">A reference mask is an annotation marking a region in an image. The localization metrics measure how the model’s attention map relates to these annotations.</p>
-                </section>
-                <section id="dataset" class="research-panel">
-                    <div class="research-heading"><div><h2>Dataset and methodology</h2><p id="dataset-name"></p></div></div>
-                    <div id="audit-metrics" class="research-metrics"></div>
-                    <div id="split-visual" class="research-split"></div>
-                    <div id="split-table" class="research-table"></div>
-                    <details class="help-details research-help"><summary>Why are the images split into three groups?</summary><dl class="help-definitions"><dt>Training data</dt><dd>Images used to learn model parameters.</dd><dt>Validation data</dt><dd>Images used to choose checkpoints and fit calibration.</dd><dt>Test data</dt><dd>Images reserved for measuring the final models. Similarity checks reduce some leakage risk but cannot guarantee patient-level independence.</dd></dl></details>
-                    <h3>How images were checked</h3><ul id="audit-decisions" class="research-list"></ul>
-                    <h3>How models were trained</h3><ul id="training-protocol" class="research-list"></ul>
-                    <details><summary>Dataset split fingerprint and audit limitations</summary>
-                        <p class="research-muted research-hash" id="manifest-hash"></p>
-                        <ul id="audit-limitations" class="research-list"></ul>
-                    </details>
-                </section>
-                <section id="limitations" class="research-panel">
-                    <h2>Research limitations</h2>
-                    <ul id="limitations-list" class="research-list"></ul>
-                </section>
+                <div>
+                    <h1>MorphoTriad</h1>
+                    <p>Brain MRI &amp; breast ultrasound research</p>
+                </div>
             </div>
-        </div>
-    </main>
-    <footer class="app-footer"><span>MorphoTriad · Research evidence</span><a href="/">Return to image analysis</a></footer>
-</body>
+            <nav class="research-header-actions" aria-label="Application">
+                <a class="research-nav-link" href="/">Image analysis</a>
+                <a class="research-nav-link current" href="/research" aria-current="page"
+                    >Research</a
+                >
+            </nav>
+        </header>
+        <main class="research-shell">
+            <aside class="research-sidebar" aria-label="Research sections">
+                <nav class="research-toc">
+                    <a href="#overview">Overview</a>
+                    <a href="#performance">Model performance</a>
+                    <a href="#statistics">Statistical comparisons</a>
+                    <a href="#classes">Class-wise performance</a>
+                    <a href="#deployment">Deployed checkpoints</a>
+                    <a href="#calibration">Calibration</a>
+                    <a href="#benchmarks">CPU benchmarks</a>
+                    <a href="#localization">Grad-CAM localization</a>
+                    <a href="#dataset">Dataset &amp; methodology</a>
+                    <a href="#limitations">Limitations</a>
+                </nav>
+                <p class="research-sidebar-note">
+                    Research use only. Results from this dataset do not establish performance in
+                    clinical practice.
+                </p>
+            </aside>
+            <div class="research-content">
+                <section id="overview" class="research-intro">
+                    <div class="research-heading">
+                        <div>
+                            <h2>Research dashboard</h2>
+                            <p>
+                                Held-out test results for five architectures trained with three random seeds.
+                            </p>
+                        </div>
+                        <a
+                            class="research-nav-link"
+                            href="/api/research"
+                            target="_blank"
+                            rel="noopener"
+                            >Evaluation data (JSON)</a
+                        >
+                    </div>
+                    <p id="loading" role="status" class="research-notice">
+                        Loading evaluation results…
+                    </p>
+                    <p id="error" role="alert" class="research-error" hidden></p>
+                    <div id="overview-metrics" class="research-metrics" hidden></div>
+                </section>
+                <div id="evidence" hidden>
+                    <section id="performance" class="research-panel">
+                        <div class="research-heading">
+                            <div>
+                                <h2>Test performance</h2>
+                                <p>
+                                    Average results across three training runs. The ± value shows
+                                    how much results varied across runs (sample standard deviation).
+                                </p>
+                            </div>
+                        </div>
+                        <div id="performance-table" class="research-table"></div>
+                        <details class="help-details research-help">
+                            <summary>How to read the performance metrics</summary>
+                            <dl class="help-definitions">
+                                <dt>Accuracy</dt>
+                                <dd>
+                                    The share of test images assigned their correct dataset label.
+                                </dd>
+                                <dt>Balanced accuracy</dt>
+                                <dd>
+                                    The average recall across the five categories, so categories
+                                    with fewer images matter equally.
+                                </dd>
+                                <dt>Macro F1</dt>
+                                <dd>
+                                    An average of the F1 scores for all five labels. F1 combines
+                                    precision and recall, with higher values indicating better
+                                    classification.
+                                </dd>
+                                <dt>Group-weighted F1</dt>
+                                <dd>
+                                    Macro F1 calculated with inverse group-size weights, giving each similarity group equal total weight. These groups are not verified patient identities.
+                                </dd>
+                                <dt>Brain accuracy / Breast accuracy</dt>
+                                <dd>
+                                    Accuracy measured on the brain MRI or breast ultrasound subset.
+                                </dd>
+                                <dt>Percentage points (pp)</dt>
+                                <dd>
+                                    The difference between percentages; for example, 70% minus 60%
+                                    is 10 percentage points.
+                                </dd>
+                            </dl>
+                        </details>
+                        <details>
+                            <summary>Validation results and individual test runs</summary>
+                            <h3>Validation average ± standard deviation</h3>
+                            <div id="validation-table" class="research-table"></div>
+                            <h3>Individual test runs</h3>
+                            <div id="seed-table" class="research-table"></div>
+                        </details>
+                    </section>
+                    <section id="statistics" class="research-panel">
+                        <div class="research-heading">
+                            <div>
+                                <h2>Statistical comparisons</h2>
+                                <p>
+                                    95% bootstrap confidence intervals, conditional on the evaluated checkpoints.
+                                </p>
+                            </div>
+                            <label class="research-control"
+                                >Metric
+                                <select id="stat-metric">
+                                    <option value="macro_f1">Macro F1</option>
+                                    <option value="group_weighted_f1">Group-weighted F1</option>
+                                </select>
+                            </label>
+                        </div>
+                        <h3>95% confidence intervals</h3>
+                        <div id="ci-chart" class="research-forest"></div>
+                        <h3>Harmonic Spatial CNN compared with other models</h3>
+                        <p class="research-muted">
+                            Difference = Harmonic Spatial CNN score minus the comparison model’s
+                            score. If the range includes zero, the direction of the difference is
+                            uncertain. These comparisons are descriptive and not adjusted for
+                            multiple testing.
+                        </p>
+                        <div id="paired-chart" class="research-forest"></div>
+                        <details class="help-details research-help">
+                            <summary>How to read the uncertainty ranges</summary>
+                            <dl class="help-definitions">
+                                <dt>Dot</dt>
+                                <dd>The estimated score or difference between models.</dd>
+                                <dt>Horizontal line</dt>
+                                <dd>
+                                    The bootstrap confidence interval. It describes uncertainty from
+                                    resampling the evaluated test evidence, not all sources of
+                                    uncertainty or clinical validity.
+                                </dd>
+                                <dt>Zero in a difference interval</dt>
+                                <dd>
+                                    The results do not establish a reliable positive or negative
+                                    difference under this comparison.
+                                </dd>
+                            </dl>
+                        </details>
+                    </section>
+                    <section id="classes" class="research-panel">
+                        <div class="research-heading">
+                            <div>
+                                <h2>Class-wise performance</h2>
+                                <p>
+                                    Average across three training runs, reported separately for each
+                                    dataset label.
+                                </p>
+                            </div>
+                            <label class="research-control"
+                                >Metric
+                                <select id="class-metric">
+                                    <option value="f1">F1</option>
+                                    <option value="recall">Recall</option>
+                                    <option value="precision">Precision</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="class-table" class="research-table"></div>
+                        <details class="help-details research-help">
+                            <summary>What do F1, recall and precision mean?</summary>
+                            <dl class="help-definitions">
+                                <dt>Precision</dt>
+                                <dd>
+                                    Among images predicted as a particular label, the share with
+                                    that reference label.
+                                </dd>
+                                <dt>Recall</dt>
+                                <dd>
+                                    Among images with a particular reference label, the share
+                                    correctly predicted as that label.
+                                </dd>
+                                <dt>F1</dt>
+                                <dd>
+                                    Combines precision and recall. Higher is better. A low result
+                                    can indicate missed reference examples, incorrect predictions,
+                                    or both.
+                                </dd>
+                            </dl>
+                        </details>
+                        <p class="research-muted">
+                            Brain MRI labels are No Tumor and Tumor. Breast ultrasound labels are
+                            Benign, Malignant and Normal. These are two imaging types combined into
+                            a research classification task, not one clinical diagnostic pathway.
+                        </p>
+                    </section>
+                    <section id="deployment" class="research-panel">
+                        <div class="research-heading">
+                            <div>
+                                <h2>Deployed checkpoints</h2>
+                                <p>
+                                    One trained model file (checkpoint) per design, chosen using
+                                    validation performance. These are not averages across training
+                                    runs.
+                                </p>
+                            </div>
+                        </div>
+                        <div id="deployment-table" class="research-table"></div>
+                        <details class="help-details research-help">
+                            <summary>What do the model-size values mean?</summary>
+                            <dl class="help-definitions">
+                                <dt>Checkpoint</dt>
+                                <dd>A saved trained model file used by the application.</dd>
+                                <dt>Parameters</dt>
+                                <dd>
+                                    Numerical model values counted by Keras, including trainable and
+                                    non-trainable parameters. Fixed harmonic filter values are
+                                    reported separately.
+                                </dd>
+                                <dt>Size (MiB)</dt>
+                                <dd>File size in mebibytes (1 MiB is 1,048,576 bytes).</dd>
+                                <dt>Temperature</dt>
+                                <dd>
+                                    A scaling factor used to calibrate predicted probabilities.
+                                </dd>
+                                <dt>Selected seed</dt>
+                                <dd>The random-seed identifier for the chosen training run.</dd>
+                            </dl>
+                        </details>
+                        <p id="deployment-insight" class="research-callout"></p>
+                        <p class="research-muted">
+                            Fixed mathematical filter values are counted separately from Keras model
+                            parameters. Smaller model files do not necessarily make faster
+                            predictions.
+                        </p>
+                    </section>
+                    <section id="calibration" class="research-panel">
+                        <div class="research-heading">
+                            <div>
+                                <h2>Calibration</h2>
+                                <p>
+                                    Scores before and after temperature scaling, measured on
+                                    reserved test images and averaged across runs. Lower values are
+                                    better for all three metrics.
+                                </p>
+                            </div>
+                            <label class="research-control"
+                                >Metric
+                                <select id="cal-metric">
+                                    <option value="nll">Negative log likelihood</option>
+                                    <option value="brier_score">Brier score</option>
+                                    <option value="ece">Expected calibration error</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="cal-table" class="research-table"></div>
+                        <details class="help-details research-help">
+                            <summary>What does calibration measure?</summary>
+                            <dl class="help-definitions">
+                                <dt>Negative log likelihood (NLL)</dt>
+                                <dd>
+                                    A probability-based error measure that penalizes confident
+                                    predictions assigned to the wrong reference class.
+                                </dd>
+                                <dt>Brier score</dt>
+                                <dd>
+                                    Measures squared differences between predicted probabilities and
+                                    reference outcomes.
+                                </dd>
+                                <dt>Expected calibration error (ECE)</dt>
+                                <dd>
+                                    Measures gaps between predicted confidence and observed
+                                    correctness across groups of predictions.
+                                </dd>
+                            </dl>
+                        </details>
+                        <p id="cal-insight" class="research-callout"></p>
+                        <p class="research-muted">
+                            The calibration adjustment was fitted using validation predictions, not
+                            the test set. Calibrated scores do not estimate an individual’s disease
+                            risk.
+                        </p>
+                    </section>
+                    <section id="benchmarks" class="research-panel">
+                        <div class="research-heading">
+                            <div>
+                                <h2>CPU benchmarks</h2>
+                                <p id="benchmark-env"></p>
+                            </div>
+                            <label class="research-control"
+                                >Batch size
+                                <select id="batch-size">
+                                    <option value="1">1 image</option>
+                                    <option value="32">32 images</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="benchmark-table" class="research-table"></div>
+                        <details class="help-details research-help">
+                            <summary>What do the speed measurements mean?</summary>
+                            <dl class="help-definitions">
+                                <dt>Batch</dt>
+                                <dd>The number of images processed together in one model call.</dd>
+                                <dt>Mean / median</dt>
+                                <dd>
+                                    The average time and middle time across repeated model calls.
+                                </dd>
+                                <dt>P95</dt>
+                                <dd>
+                                    About 95% of the measured calls finished at or below this time.
+                                </dd>
+                                <dt>Images/s</dt>
+                                <dd>
+                                    Images processed per second under the measured benchmark
+                                    conditions.
+                                </dd>
+                            </dl>
+                        </details>
+                        <p class="research-muted">
+                            Measured in the original Kaggle environment, not on your device. Timings
+                            exclude loading the model, web requests, uploads and attention-map
+                            generation.
+                        </p>
+                    </section>
+                    <section id="localization" class="research-panel">
+                        <div class="research-heading">
+                            <div>
+                                <h2>Grad-CAM localization</h2>
+                                <p id="localization-info"></p>
+                            </div>
+                            <label class="research-control"
+                                >Known dataset label
+                                <select id="loc-label">
+                                    <option value="all">All annotated images</option>
+                                    <option value="Tumor">Brain tumor</option>
+                                    <option value="Benign">Benign</option>
+                                    <option value="Malignant">Malignant</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="loc-table" class="research-table"></div>
+                        <details class="help-details research-help">
+                            <summary>What do the attention-map metrics mean?</summary>
+                            <dl class="help-definitions">
+                                <dt>Activation inside</dt>
+                                <dd>
+                                    The share of positive heatmap mass within the reference
+                                    annotation.
+                                </dd>
+                                <dt>Excess activation (pp)</dt>
+                                <dd>
+                                    Activation inside minus the fraction of the image covered by the
+                                    annotation. A value near zero indicates little concentration
+                                    beyond that area fraction.
+                                </dd>
+                                <dt>Peak hit</dt>
+                                <dd>
+                                    Whether the strongest map location is inside the annotation,
+                                    averaged over images.
+                                </dd>
+                                <dt>IoU (intersection over union)</dt>
+                                <dd>
+                                    Overlap of the thresholded heatmap with the reference
+                                    annotation, divided by their combined area.
+                                </dd>
+                                <dt>Zero heatmaps</dt>
+                                <dd>
+                                    Maps with no positive activation. This does not mean an
+                                    abnormality is absent.
+                                </dd>
+                            </dl>
+                        </details>
+                        <p class="research-callout">
+                            Grad-CAM does not outline tumors. Low overlap, attention outside
+                            annotated regions and blank maps reveal important limitations of the
+                            model explanations.
+                        </p>
+                        <p class="research-muted">
+                            A reference mask is an annotation marking a region in an image. The
+                            localization metrics measure how the model’s attention map relates to
+                            these annotations.
+                        </p>
+                    </section>
+                    <section id="dataset" class="research-panel">
+                        <div class="research-heading">
+                            <div>
+                                <h2>Dataset and methodology</h2>
+                                <p id="dataset-name"></p>
+                            </div>
+                        </div>
+                        <div id="audit-metrics" class="research-metrics"></div>
+                        <div id="split-visual" class="research-split"></div>
+                        <div id="split-table" class="research-table"></div>
+                        <details class="help-details research-help">
+                            <summary>Why are the images split into three groups?</summary>
+                            <dl class="help-definitions">
+                                <dt>Training data</dt>
+                                <dd>Images used to learn model parameters.</dd>
+                                <dt>Validation data</dt>
+                                <dd>Images used to choose checkpoints and fit calibration.</dd>
+                                <dt>Test data</dt>
+                                <dd>
+                                    Images reserved for measuring the final models. Similarity
+                                    checks reduce some leakage risk but cannot guarantee
+                                    patient-level independence.
+                                </dd>
+                            </dl>
+                        </details>
+                        <h3>Dataset audit</h3>
+                        <ul id="audit-decisions" class="research-list"></ul>
+                        <h3>Training protocol</h3>
+                        <ul id="training-protocol" class="research-list"></ul>
+                        <details>
+                            <summary>Dataset split fingerprint and audit limitations</summary>
+                            <p class="research-muted research-hash" id="manifest-hash"></p>
+                            <ul id="audit-limitations" class="research-list"></ul>
+                        </details>
+                    </section>
+                    <section id="limitations" class="research-panel">
+                        <h2>Research limitations</h2>
+                        <ul id="limitations-list" class="research-list"></ul>
+                    </section>
+                </div>
+            </div>
+        </main>
+        <footer class="app-footer">
+            <span>MorphoTriad · Research evidence</span><a href="/">Return to image analysis</a>
+        </footer>
+    </body>
 </html>

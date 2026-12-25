@@ -98,13 +98,13 @@ The download utility verifies the model files against the deployment manifest be
 
 To use the example selector and public demo mode, obtain the five original classification images from the dataset, subject to its access and redistribution terms:
 
-| Dataset label | Original filename |
-|---|---|
-| No Tumor | `no527.jpg` |
-| Tumor | `y719.jpg` |
-| Benign | `benign (407).png` |
-| Malignant | `malignant (185).png` |
-| Normal | `normal (113).png` |
+| Dataset label | Original filename | Required filename |
+|---|---|---|
+| No Tumor | `no527.jpg` | `brain-no-tumor.jpg` |
+| Tumor | `y719.jpg` | `brain-tumor.jpg` |
+| Benign | `benign (407).png` | `breast-benign.png` |
+| Malignant | `malignant (185).png` | `breast-malignant.png` |
+| Normal | `normal (113).png` | `breast-normal.png` |
 
 Place the files in `frontend/examples/` using the example filenames defined in `frontend/index.html` and `backend/main.py`. Keep their original image bytes; do not resize or re-encode them. The dataset images are not included in the repository.
 

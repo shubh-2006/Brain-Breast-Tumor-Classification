@@ -56,15 +56,12 @@ def test_invalid_evaluated_checkpoint_rejected(
         checkpoint.write_bytes(b"x" * spec.size_bytes)
 
     keras_load = Mock()
-    hub_download = Mock()
     monkeypatch.setattr(loader.tf.keras.models, "load_model", keras_load)
-    monkeypatch.setattr(loader, "hf_hub_download", hub_download)
 
     with pytest.raises(error, match=message):
         loader.load_evaluated_model("baseline")
 
     keras_load.assert_not_called()
-    hub_download.assert_not_called()
 
 
 def test_evaluated_loader_contract(staged_checkpoint, monkeypatch):
@@ -99,4 +96,74 @@ def test_evaluated_loader_rejects_parameter_mismatch(
     )
 
     with pytest.raises(ValueError, match="Parameter count mismatch"):
+        loader.load_evaluated_model("baseline")
+
+
+def test_unknown_evaluated_model():
+    with pytest.raises(ValueError, match="Unknown evaluated model"):
+        loader.resolve_evaluated_model_path("trig")
+
+
+@pytest.mark.parametrize(
+    "input_shapes, output_shapes, dtype, message",
+    [
+        (
+            [(None, 128, 128, 3), (None, 128, 128, 3)],
+            [(None, 5)],
+            "float32",
+            "Unexpected model structure"
+        ),
+        (
+            [(None, 128, 128, 3)],
+            [(None, 5), (None, 5)],
+            "float32",
+            "Unexpected model structure"
+        ),
+        (
+            [(None, 64, 64, 3)],
+            [(None, 5)],
+            "float32",
+            "Unexpected model input shape"
+        ),
+        (
+            [(None, 128, 128, 3)],
+            [(None, 6)],
+            "float32",
+            "Unexpected model output shape"
+        ),
+        (
+            [(None, 128, 128, 3)],
+            [(None, 5)],
+            "float64",
+            "Unexpected model input dtype"
+        )
+    ]
+)
+def test_evaluated_model_structure(
+    staged_checkpoint,
+    monkeypatch,
+    input_shapes,
+    output_shapes,
+    dtype,
+    message
+):
+    _, spec = staged_checkpoint
+
+    model = SimpleNamespace(
+        inputs=[
+            SimpleNamespace(shape=shape, dtype=dtype)
+            for shape in input_shapes
+        ],
+        outputs=[
+            SimpleNamespace(shape=shape)
+            for shape in output_shapes
+        ],
+        count_params=Mock(return_value=spec.parameters)
+    )
+
+    monkeypatch.setattr(
+        loader.tf.keras.models, "load_model", Mock(return_value=model)
+    )
+
+    with pytest.raises(ValueError, match=message):
         loader.load_evaluated_model("baseline")

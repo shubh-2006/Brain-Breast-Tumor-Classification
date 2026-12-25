@@ -5,11 +5,7 @@ import numpy as np
 
 from PIL import Image, UnidentifiedImageError
 
-from backend.config import (
-    IMG_SIZE,
-    LEGACY_MODEL_REGISTRY,
-    LEGACY_DEFAULT_MODEL
-)
+from backend.config import IMG_SIZE
 
 from backend.models.registry import EVALUATED_REGISTRY
 
@@ -90,13 +86,13 @@ def decode_image(uploaded_file):
     return original_image
 
 
-# Convert a decoded BGR image into a model-ready tensor.
-def _prepare_tensor(original_image, color_order):
+def prepare_evaluated_input(original_image, model_id):
+    """Match the evaluated checkpoint's RGB, float32, [0, 1] input contract."""
 
-    img = original_image
+    if model_id not in EVALUATED_REGISTRY:
+        raise ValueError(f"Unknown model: {model_id}")
 
-    if color_order == "RGB":
-        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    img = cv2.cvtColor(original_image, cv2.COLOR_BGR2RGB)
 
     img = cv2.resize(
         img,
@@ -107,32 +103,3 @@ def _prepare_tensor(original_image, color_order):
     img = img.astype(np.float32) / 255.0
 
     return np.expand_dims(img, axis=0)
-
-
-def prepare_input(original_image, model_id=LEGACY_DEFAULT_MODEL):
-    """Legacy preprocessing retained for compatibility tests and old artifacts."""
-
-    if model_id not in LEGACY_MODEL_REGISTRY:
-        raise ValueError(f"Unknown model: {model_id}")
-
-    return _prepare_tensor(
-        original_image,
-        LEGACY_MODEL_REGISTRY[model_id].color_order
-    )
-
-
-def prepare_evaluated_input(original_image, model_id):
-    """Match the evaluated checkpoint's RGB, float32, [0, 1] input contract."""
-
-    if model_id not in EVALUATED_REGISTRY:
-        raise ValueError(f"Unknown model: {model_id}")
-
-    return _prepare_tensor(
-        original_image,
-        EVALUATED_REGISTRY[model_id].color_order
-    )
-
-
-def preprocess_image(uploaded_file, model_id=LEGACY_DEFAULT_MODEL):
-    original_image = decode_image(uploaded_file)
-    return prepare_input(original_image, model_id)

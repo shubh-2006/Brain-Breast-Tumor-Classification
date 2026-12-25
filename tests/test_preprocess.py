@@ -6,13 +6,11 @@ import pytest
 
 from PIL import Image
 
-from backend.config import IMG_SIZE
 from backend.utils import preprocess
 
 from backend.utils.preprocess import (
     decode_image,
-    prepare_input,
-    preprocess_image,
+    prepare_evaluated_input,
     InvalidImageError,
     UnsupportedImageError,
     ImageTooLargeError
@@ -108,37 +106,7 @@ def test_multiframe_image(sample_image):
         decode_image(buffer.getvalue())
 
 
-@pytest.mark.parametrize("model_id, expected_color", [
-    ("baseline", [50, 100, 200]),
-    ("resnet50", [50, 100, 200]),
-    ("trig", [200, 100, 50])
-])
-def test_prepare_input(png_bytes, model_id, expected_color):
-    original = decode_image(png_bytes)
-    tensor = prepare_input(original, model_id)
-
-    assert tensor.shape == (1, IMG_SIZE, IMG_SIZE, 3)
-    assert tensor.dtype == np.float32
-    assert tensor.min() >= 0
-    assert tensor.max() <= 1
-
-    np.testing.assert_allclose(
-        tensor[0, 0, 0],
-        np.array(expected_color) / 255.0,
-        atol=1e-6
-    )
-
-
 def test_unknown_model(png_bytes):
     image = decode_image(png_bytes)
-
     with pytest.raises(ValueError, match="Unknown model"):
-        prepare_input(image, "unknown")
-
-
-def test_preprocessing_pipeline(png_bytes):
-    tensor = preprocess_image(png_bytes, "trig")
-
-    assert tensor.shape == (1, IMG_SIZE, IMG_SIZE, 3)
-    assert tensor.dtype == np.float32
-    assert np.isfinite(tensor).all()
+        prepare_evaluated_input(image, "unknown")

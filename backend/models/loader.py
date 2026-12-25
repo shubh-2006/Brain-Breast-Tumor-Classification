@@ -5,23 +5,10 @@ from time import perf_counter
 
 import tensorflow as tf
 
-from huggingface_hub import hf_hub_download
+from backend.config import ARTIFACTS_DIR
 
-from backend.config import (
-    ARTIFACTS_DIR,
-    HF_REPO_ID,
-    LEGACY_MODEL_REGISTRY,
-    LEGACY_DEFAULT_MODEL,
-    IMG_SIZE,
-    CLASSES
-)
-
-# Importing these classes registers the exact serialized custom layers.
-from backend.models.layers import (
-    TrigConv2D,
-    ResNetPreprocessing,
-    HarmonicFilterBank
-)
+# Import registers the custom layers required by the saved checkpoints.
+from backend.models import layers as _layers
 
 from backend.models.registry import (
     EVALUATED_REGISTRY,
@@ -32,74 +19,6 @@ from backend.models.registry import (
 
 
 logger = logging.getLogger(__name__)
-
-
-def resolve_model_path(model_id, source="auto"):
-
-    if model_id not in LEGACY_MODEL_REGISTRY:
-        raise ValueError(f"Unknown model: {model_id}")
-
-    if source not in ("auto", "local", "hub"):
-        raise ValueError("Source must be auto, local or hub")
-
-    model_spec = LEGACY_MODEL_REGISTRY[model_id]
-
-    local_path = ARTIFACTS_DIR / model_spec.filename
-
-    if source != "hub" and local_path.is_file():
-
-        logger.info("Loading model: model=%s source=local", model_id)
-
-        return str(local_path)
-
-    if source == "local":
-        raise FileNotFoundError(local_path)
-
-    logger.info("Retrieving model: model=%s source=hub", model_id)
-
-    return hf_hub_download(
-        repo_id=HF_REPO_ID,
-        filename=model_spec.filename
-    )
-
-
-def load_model(model_id=LEGACY_DEFAULT_MODEL, source="auto"):
-
-    start_time = perf_counter()
-    model_path = resolve_model_path(model_id, source)
-
-    custom_objects = {}
-
-    if model_id == "trig":
-        custom_objects = {
-            "TrigConv2D": TrigConv2D,
-            "OncoScan>TrigConv2D": TrigConv2D
-        }
-
-    model = tf.keras.models.load_model(
-        model_path,
-        custom_objects=custom_objects,
-        compile=False,
-        safe_mode=True
-    )
-
-    if len(model.inputs) != 1 or len(model.outputs) != 1:
-        raise ValueError("Unexpected model structure")
-
-    if tuple(model.inputs[0].shape[1:]) != (IMG_SIZE, IMG_SIZE, 3):
-        raise ValueError("Unexpected model input shape")
-
-    if tuple(model.outputs[0].shape[1:]) != (len(CLASSES),):
-        raise ValueError("Unexpected number of output classes")
-
-    elapsed_ms = (perf_counter() - start_time) * 1000
-    logger.info(
-        "Model ready: model=%s elapsed_ms=%.2f",
-        model_id,
-        elapsed_ms
-    )
-
-    return model
 
 
 def resolve_evaluated_model_path(model_id):

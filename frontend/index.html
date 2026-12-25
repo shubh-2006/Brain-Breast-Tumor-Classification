@@ -44,7 +44,7 @@
     <main class="workspace">
 
         <aside class="control-panel">
-            <h2>Upload and settings</h2>
+            <h2>Image and model</h2>
             <p class="field-help upload-scope">Use a brain MRI slice or breast ultrasound research image. Do not upload personal scans or identifiable patient information.</p>
 
             <form id="analysis-form">
@@ -95,7 +95,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="model-select">Choose a model</label>
+                    <label for="model-select">Model</label>
 
                     <select id="model-select" name="model_id">
                         <option value="baseline">Baseline CNN</option>
@@ -119,7 +119,7 @@
                         class="primary-button"
                         disabled
                     >
-                        Analyze research image
+                        Analyze image
                     </button>
 
                     <button
@@ -198,7 +198,7 @@
                         class="image-card"
                         id="single-gradcam-card"
                     >
-                        <figcaption>Model attention map (Grad-CAM)</figcaption>
+                        <figcaption>Grad-CAM overlay</figcaption>
 
                         <div class="image-stage">
                             <img
@@ -223,7 +223,7 @@
                 </p>
 
                 <details class="help-details">
-                    <summary>Which images and labels does this project use?</summary>
+                    <summary>Supported images and labels</summary>
                     <div class="help-content">
                         <p>Brain MRI uses magnetic fields and radio waves to create brain images. Breast ultrasound uses sound waves to create images of breast tissue.</p>
                         <div class="label-guide">
@@ -288,7 +288,7 @@
                 <p class="prediction-explanation" id="prediction-explanation" aria-live="polite" hidden></p>
 
                 <section class="probability-section">
-                    <h3>Scores for each label</h3>
+                    <h3>Class probabilities</h3>
 
                     <div
                         class="probability-list"
