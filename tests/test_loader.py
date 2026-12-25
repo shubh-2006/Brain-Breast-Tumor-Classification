@@ -1,211 +1,18 @@
-from types import SimpleNamespace
-from unittest.mock import Mock
+from dataclasses import replace
+from hashlib import file_digest
 
 import numpy as np
 import pytest
 import tensorflow as tf
 
-from backend.config import (
-    CLASSES,
-    IMG_SIZE,
-    LEGACY_MODEL_REGISTRY as MODEL_REGISTRY
-)
+from backend.config import CLASSES, IMG_SIZE
 from backend.models import loader
-from backend.models.loader import TrigConv2D
-
-
-@pytest.fixture
-def artifacts_dir(tmp_path, monkeypatch):
-    monkeypatch.setattr(loader, "ARTIFACTS_DIR", tmp_path)
-
-    return tmp_path
-
-
-@pytest.fixture
-def mock_hub(monkeypatch, tmp_path):
-    download = Mock(
-        return_value=str(tmp_path / "downloaded.keras")
-    )
-
-    monkeypatch.setattr(loader, "hf_hub_download", download)
-
-    return download
-
-
-@pytest.mark.parametrize("source", ["auto", "local"])
-def test_local_model(artifacts_dir, mock_hub, source):
-    path = artifacts_dir / MODEL_REGISTRY["trig"].filename
-    path.touch()
-
-    result = loader.resolve_model_path("trig", source)
-
-    assert result == str(path)
-    mock_hub.assert_not_called()
-
-
-def test_hub_fallback(artifacts_dir, mock_hub):
-    result = loader.resolve_model_path("trig", "auto")
-
-    assert result == mock_hub.return_value
-
-    mock_hub.assert_called_once_with(
-        repo_id=loader.HF_REPO_ID,
-        filename=MODEL_REGISTRY["trig"].filename
-    )
-
-
-def test_explicit_hub_source(artifacts_dir, mock_hub):
-    path = artifacts_dir / MODEL_REGISTRY["trig"].filename
-    path.touch()
-
-    result = loader.resolve_model_path("trig", "hub")
-
-    assert result == mock_hub.return_value
-
-    mock_hub.assert_called_once_with(
-        repo_id=loader.HF_REPO_ID,
-        filename=MODEL_REGISTRY["trig"].filename
-    )
-
-
-def test_missing_local_model(artifacts_dir, mock_hub):
-    with pytest.raises(FileNotFoundError):
-        loader.resolve_model_path("trig", "local")
-
-    mock_hub.assert_not_called()
-
-
-def test_unknown_model(mock_hub):
-    with pytest.raises(ValueError, match="Unknown model"):
-        loader.resolve_model_path("unknown")
-
-    mock_hub.assert_not_called()
-
-
-def test_invalid_source(mock_hub):
-    with pytest.raises(ValueError, match="Source must be"):
-        loader.resolve_model_path("trig", "invalid")
-
-    mock_hub.assert_not_called()
-
-
-@pytest.mark.parametrize(
-    "model_id",
-    ["baseline", "resnet50", "trig"]
+from backend.models.layers import (
+    TrigConv2D,
+    HarmonicFilterBank,
+    ResNetPreprocessing
 )
-def test_model_loading(monkeypatch, model_id):
-    model = SimpleNamespace(
-        inputs=[
-            SimpleNamespace(
-                shape=(None, IMG_SIZE, IMG_SIZE, 3)
-            )
-        ],
-        outputs=[
-            SimpleNamespace(
-                shape=(None, len(CLASSES))
-            )
-        ]
-    )
-
-    resolve = Mock(return_value="model.keras")
-    keras_load = Mock(return_value=model)
-
-    monkeypatch.setattr(
-        loader,
-        "resolve_model_path",
-        resolve
-    )
-
-    monkeypatch.setattr(
-        loader.tf.keras.models,
-        "load_model",
-        keras_load
-    )
-
-    result = loader.load_model(model_id, source="local")
-
-    assert result is model
-
-    resolve.assert_called_once_with(model_id, "local")
-
-    custom_objects = {}
-
-    if model_id == "trig":
-        custom_objects = {
-            "TrigConv2D": TrigConv2D,
-            "OncoScan>TrigConv2D": TrigConv2D
-        }
-
-    keras_load.assert_called_once_with(
-        "model.keras",
-        custom_objects=custom_objects,
-        compile=False,
-        safe_mode=True
-    )
-
-
-@pytest.mark.parametrize(
-    "input_shapes, output_shapes, message",
-    [
-        (
-            [
-                (None, IMG_SIZE, IMG_SIZE, 3),
-                (None, IMG_SIZE, IMG_SIZE, 3)
-            ],
-            [(None, len(CLASSES))],
-            "Unexpected model structure"
-        ),
-        (
-            [(None, IMG_SIZE, IMG_SIZE, 3)],
-            [
-                (None, len(CLASSES)),
-                (None, len(CLASSES))
-            ],
-            "Unexpected model structure"
-        ),
-        (
-            [(None, 64, 64, 3)],
-            [(None, len(CLASSES))],
-            "Unexpected model input shape"
-        ),
-        (
-            [(None, IMG_SIZE, IMG_SIZE, 3)],
-            [(None, len(CLASSES) + 1)],
-            "Unexpected number of output classes"
-        )
-    ]
-)
-def test_model_validation(
-    monkeypatch,
-    input_shapes,
-    output_shapes,
-    message
-):
-    model = SimpleNamespace(
-        inputs=[
-            SimpleNamespace(shape=shape)
-            for shape in input_shapes
-        ],
-        outputs=[
-            SimpleNamespace(shape=shape)
-            for shape in output_shapes
-        ]
-    )
-
-    monkeypatch.setattr(
-        loader,
-        "resolve_model_path",
-        Mock(return_value="model.keras")
-    )
-
-    monkeypatch.setattr(
-        loader.tf.keras.models,
-        "load_model",
-        Mock(return_value=model)
-    )
-
-    with pytest.raises(ValueError, match=message):
-        loader.load_model("trig")
+from backend.models.registry import EVALUATED_REGISTRY
 
 
 def test_trigonometric_filters():
@@ -237,63 +44,102 @@ def test_trigonometric_filters():
     assert config["frequency"] == 1.0
 
 
-@pytest.mark.parametrize("model_id", ["baseline", "trig"])
-def test_model_serialization(artifacts_dir, mock_hub, model_id):
-    inputs = tf.keras.Input(
-        shape=(IMG_SIZE, IMG_SIZE, 3)
+def test_harmonic_filter_bank():
+    layer = HarmonicFilterBank()
+    image = np.ones((1, 9, 9, 3), dtype=np.float32)
+
+    result = layer(image).numpy()
+    kernel = layer.kernel
+
+    assert kernel.shape == (5, 5, 3, 16)
+    assert result.shape == (1, 9, 9, 16)
+    assert np.isfinite(result).all()
+    assert not layer.trainable_weights
+
+    # Mean-centered, unit-norm filters reject constant interior patches.
+    np.testing.assert_allclose(
+        kernel.sum(axis=(0, 1, 2)), 0.0, atol=2e-6
+    )
+    np.testing.assert_allclose(
+        np.sqrt(np.square(kernel).sum(axis=(0, 1, 2))),
+        1.0, atol=2e-6
+    )
+    np.testing.assert_allclose(
+        result[0, 4, 4], 0.0, atol=2e-6
     )
 
-    if model_id == "trig":
-        features = TrigConv2D(
-            filters=4,
-            kernel_size=3,
-            frequency=1.0
-        )(inputs)
+    image[0, 4, 4, :] += 1.0
+    assert np.any(np.abs(layer(image).numpy()[0, 2:7, 2:7]) > 1e-4)
+
+
+def test_resnet_preprocessing():
+    pixel = np.array([[[[1.0, 0.5, 0.0]]]], dtype=np.float32)
+    result = ResNetPreprocessing()(pixel).numpy()
+
+    # RGB [0, 1] -> BGR [0, 255] with ImageNet mean subtraction.
+    np.testing.assert_allclose(
+        result[0, 0, 0],
+        [-103.939, 127.5 - 116.779, 255.0 - 123.68],
+        atol=1e-4
+    )
+
+
+@pytest.mark.parametrize(
+    "model_id",
+    ["baseline", "original_trig", "harmonic_spatial", "resnet50"]
+)
+def test_evaluated_model_serialization(tmp_path, monkeypatch, model_id):
+    # Tiny synthetic networks exercise serialization without real checkpoints.
+    inputs = tf.keras.Input(shape=(IMG_SIZE, IMG_SIZE, 3))
+
+    if model_id == "original_trig":
+        features = TrigConv2D(filters=4, kernel_size=3)(inputs)
+    elif model_id == "harmonic_spatial":
+        features = HarmonicFilterBank()(inputs)
+    elif model_id == "resnet50":
+        features = ResNetPreprocessing()(inputs)
     else:
         features = tf.keras.layers.Conv2D(
-            filters=4,
-            kernel_size=3,
-            padding="same",
-            activation="relu"
+            4, 3, padding="same", activation="relu"
         )(inputs)
 
-    features = tf.keras.layers.GlobalAveragePooling2D()(
-        features
-    )
-
-    outputs = tf.keras.layers.Dense(
-        len(CLASSES),
-        activation="softmax"
-    )(features)
-
+    features = tf.keras.layers.GlobalAveragePooling2D()(features)
+    outputs = tf.keras.layers.Dense(len(CLASSES), activation="softmax")(features)
     model = tf.keras.Model(inputs, outputs)
 
     image = np.random.default_rng(42).random(
         (1, IMG_SIZE, IMG_SIZE, 3),
         dtype=np.float32
     )
-
     expected = model(image, training=False).numpy()
 
-    path = artifacts_dir / MODEL_REGISTRY[model_id].filename
-
+    directory = tmp_path / "evaluated-v1"
+    directory.mkdir()
+    spec = EVALUATED_REGISTRY[model_id]
+    path = directory / spec.filename
     model.save(path)
 
-    restored = loader.load_model(model_id, source="local")
+    with path.open("rb") as file:
+        checksum = file_digest(file, "sha256").hexdigest()
 
+    spec = replace(
+        spec,
+        size_bytes=path.stat().st_size,
+        sha256=checksum,
+        parameters=model.count_params()
+    )
+    monkeypatch.setattr(loader, "ARTIFACTS_DIR", tmp_path)
+    monkeypatch.setattr(loader, "EVALUATED_REGISTRY", {model_id: spec})
+
+    restored = loader.load_evaluated_model(model_id)
     actual = restored(image, training=False).numpy()
 
-    np.testing.assert_allclose(
-        actual,
-        expected,
-        rtol=1e-5,
-        atol=1e-6
-    )
+    np.testing.assert_allclose(actual, expected, rtol=1e-5, atol=1e-6)
 
-    mock_hub.assert_not_called()
-
-    if model_id == "trig":
-        assert any(
-            isinstance(layer, TrigConv2D)
-            for layer in restored.layers
-        )
+    custom_layer = {
+        "original_trig": TrigConv2D,
+        "harmonic_spatial": HarmonicFilterBank,
+        "resnet50": ResNetPreprocessing
+    }.get(model_id)
+    if custom_layer:
+        assert any(isinstance(layer, custom_layer) for layer in restored.layers)
