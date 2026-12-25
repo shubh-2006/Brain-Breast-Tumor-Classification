@@ -33,7 +33,7 @@ def load_research_summary(summary_path=None, deployment_path=None):
         parse_constant=_reject_nonfinite
     )
 
-    if summary["schema_version"] != 1 or summary["project"] != "MorphoTriad":
+    if summary["schema_version"] != 1 or summary["project"] != "MorphoLab":
         raise ValueError("Unsupported research summary.")
 
     if summary["deployment"] != deployment:

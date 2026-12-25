@@ -1,6 +1,6 @@
 # Backend Architecture
 
-MorphoTriad uses FastAPI to serve the frontend and handle image classification requests. Inference runs locally using TensorFlow/Keras. The trained models are downloaded from Hugging Face and verified before use.
+MorphoLab uses FastAPI to serve the frontend and handle image classification requests. Inference runs locally using TensorFlow/Keras. The trained models are downloaded from Hugging Face and verified before use.
 
 ```mermaid
 flowchart TD
